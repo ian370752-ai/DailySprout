@@ -36,7 +36,7 @@ function garden(){
  let weak=thirsty(),next=[1,3,6,10].find(i=>n<i)
 
  let progress=weak?'等你浇水':next?'再浇 '+(next-n)+' 次'+({1:'发芽',3:'长叶',6:'结苞',10:db.plant===2?'结果':'开花'})[next]:'已长大'
- return '<header class="brand"><h1>今天也浇水了</h1>'+button('shop','<span>🪙 '+wallet(db)+'</span> 花园商店 ›')+'</header><section class="plot">'+meadow(db.pet,db.plant,n,weak)+'<header><b>'+shop[db.plant]+' · '+n+' 次浇水</b><small>'+progress+'</small></header></section>'
+ return '<header class="brand"><h1>今天也浇水了</h1>'+button('shop','<span>'+wallet(db)+'</span> 商店 ›')+'</header><section class="plot">'+meadow(db.pet,db.plant,n,weak)+'<header><b>'+shop[db.plant]+' · '+n+' 次浇水</b><small>'+progress+'</small></header></section>'
 }
 function storeView(){
  popup('<header><h2>花园商店</h2>'+button('close','完成')+'</header><b>🪙 '+wallet(db)+' 金币</b><p>每次打卡 +5 金币，每满 5 次再奖 10 金币。漏打后暂时低头，打卡恢复。切换植物后，下一次打卡浇给新植物。每盆单独成长。撤销打卡会扣回奖励，余额可暂时为负。</p>'+shop.map((name,i)=>(i===0?'<h2>种子</h2>':i===3?'<h2>伙伴</h2>':'')+setting('buy:'+i,(i>=3?'<span class="portrait"><img alt="" src="pet'+i+'.png">'+name+'</span>':['🌼','🌻','🍓'][i]+' '+name),db.plant===i||db.pet===i?'已选':db.owned.includes(i)?'切换':prices[i]+' 金币')).join(''))

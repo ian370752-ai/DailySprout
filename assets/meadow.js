@@ -28,12 +28,11 @@ function meadow(pet,i,n,weak){
   return `<g transform="translate(${x} ${k<10?210:187+Math.sin(k)*5})"><g class="reed" style="animation-delay:-${k*.21}s"><path d="M0 0Q-3 -8 5 -${h}" stroke="#8d602f" stroke-width=".85" fill="none"/><ellipse cx="5" cy="-${h}" rx="1.5" ry="4" fill="${k%3?'#ffdc73':'#fff6cb'}" transform="rotate(20 5 -${h})"/></g></g>`
  }).join('')
  const pollen=range(20).map(k=>`<g transform="translate(${(k*83)%390} ${90+(k*51)%104})"><circle class="dust" style="animation-delay:-${k*.54}s" r="${k%4+2}" fill="url(#glint)"/></g>`).join('')
- const drops=range(12).map(k=>`<g transform="translate(${76+(k*31)%78} ${135+(k*7)%30})"><path class="rain" style="animation-delay:${k*.065}s" fill="#fff7cf" stroke="#83c3ce" stroke-width=".7" d="M0-8Q-5 1 0 1Q5 1 0-8"/></g>`).join('')
  return `<svg class="scene" style="background-image:url('pet${pet}.png')" viewBox="0 0 400 205" role="img" aria-label="${shop[pet]}和${shop[i]}">${defs}
  <ellipse cx="112" cy="175" rx="48" ry="9" fill="url(#ground)"/>
  <g transform="translate(113 0)"><g class="sway"><g transform="rotate(${weak?-23:0} 0 172)">
  ${stage?`<path class="stem" d="M0 174Q-9 141 0 ${y}" fill="none" stroke="#58652e" stroke-width="3.5"/>${leaves}<g transform="translate(0 ${y})"><g class="unfold">${stage===4?bloom:stage===3?'<path d="M0 5Q-22-24 1-23Q20-16 0 5" fill="url(#petal)"/><path d="M0 6L-12-12L0-4L10-14Z" fill="url(#green)"/>':''}</g></g>`:'<ellipse cy="170" rx="15" ry="6" fill="#7d4e39"/><ellipse cy="165" rx="7" ry="4" fill="#f5c374"/>'}
  </g></g></g>${grass}
  <g class="wander"><circle r="17" fill="url(#glint)" opacity=".55"/><g class="flap"><use href="#butter"/><use href="#butter" transform="scale(-1 1)"/></g><path d="M0 4V-4L2-7M0-4L-2-7" fill="none" stroke="#8b4419"/></g>
- ${pollen}${drops}<ellipse class="ripple" cx="113" cy="171" rx="23" ry="5" fill="none" stroke="#fff4a9" stroke-width="2"/></svg>`
+ ${pollen}<ellipse class="ripple" cx="113" cy="171" rx="23" ry="5" fill="none" stroke="#fff4a9" stroke-width="2"/></svg>`
 }

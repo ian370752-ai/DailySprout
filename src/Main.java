@@ -19,8 +19,8 @@ public class Main extends Activity {
  void message(String s){runOnUiThread(()->Toast.makeText(this,s,Toast.LENGTH_LONG).show());}
  public void onCreate(Bundle saved){
   super.onCreate(saved);
-  getWindow().setStatusBarColor(0xfffaf5e7);
-  getWindow().setNavigationBarColor(0xfffffdf6);
+  getWindow().setStatusBarColor(0xfff5f6f8);
+  getWindow().setNavigationBarColor(0xffffffff);
   getWindow().getDecorView().setSystemUiVisibility(8208);
   getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(Reminder.CHANNEL,"习惯提醒",NotificationManager.IMPORTANCE_HIGH));
   web=new WebView(this);
@@ -72,6 +72,11 @@ public class Main extends Activity {
    boolean ok=Reminder.data(Main.this).edit().putString("json",s).commit();
    if(ok)Reminder.schedule(Main.this,0);
    return ok;
+  }
+  @JavascriptInterface public void dismiss(int id){
+   NotificationManager nm=getSystemService(NotificationManager.class);
+   for(android.service.notification.StatusBarNotification note:nm.getActiveNotifications())
+    if(note.getId()==id)nm.cancel(note.getTag(),id);
   }
   @JavascriptInterface public boolean enabled(){
    NotificationManager nm=getSystemService(NotificationManager.class);
