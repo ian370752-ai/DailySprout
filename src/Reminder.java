@@ -59,15 +59,27 @@ public class Reminder extends BroadcastReceiver {
    for(int i=0;i<items.length();i++){
     JSONObject h=items.getJSONObject(i);
     if(!h.isNull("stop"))continue;
-    LocalTime time=LocalTime.parse(h.getString("time"));
     LocalDate d=LocalDate.parse(h.getString("start"));
     if(d.isBefore(today))d=today;
+    JSONArray plans=h.optJSONArray("plans");
     for(int j=0;j<370;j++,d=d.plusDays(1)){
-     long at=d.atTime(time).atZone(zone).toInstant().toEpochMilli();
-     if(at>next)break;
+     if(d.atStartOfDay(zone).toInstant().toEpochMilli()>next)break;
      if(!due(h,d))continue;
-     if(at>now){next=Math.min(next,at);break;}
-     if(fired>0&&at>=fired)show(c,h);
+     JSONArray times=new JSONArray().put(h.getString("time"));
+     for(int k=plans==null?-1:plans.length()-1;k>=0;k--){
+      JSONObject plan=plans.getJSONObject(k);
+      if(plan.getString("from").compareTo(d.toString())<=0){times=plan.getJSONArray("times");break;}
+     }
+     JSONArray marks=h.getJSONObject("water").optJSONArray(d.toString());
+     boolean found=false;
+     for(int k=0;k<times.length();k++){
+      if(marks!=null&&!marks.isNull(k))continue;
+      String time=times.getString(k);
+      long at=d.atTime(LocalTime.parse(time)).atZone(zone).toInstant().toEpochMilli();
+      if(at>now){next=Math.min(next,at);found=true;continue;}
+      if(fired>0&&at>=fired)show(c,h,time);
+     }
+     if(found)break;
     }
    }
    if(next!=Long.MAX_VALUE){
@@ -77,12 +89,12 @@ public class Reminder extends BroadcastReceiver {
    }
   }catch(Exception e){android.util.Log.e("DailySprout","Reminder failed",e);}
  }
- static void show(Context c,JSONObject h)throws JSONException{
+ static void show(Context c,JSONObject h,String time)throws JSONException{
   NotificationManager nm=c.getSystemService(NotificationManager.class);
   if(!nm.areNotificationsEnabled())return;
   PendingIntent open=PendingIntent.getActivity(c,0,new Intent(c,Main.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE);
-  nm.notify(h.getInt("id"),new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.leaf)
-    .setContentTitle(h.getString("time")+" · "+h.getString("name")).setContentText("该给小芽浇水啦，点这里去打卡").setContentIntent(open).setAutoCancel(true).build());
+  nm.notify(time,h.getInt("id"),new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.leaf)
+    .setContentTitle(time+" · "+h.getString("name")).setContentText("该给小芽浇水啦，点这里去打卡").setContentIntent(open).setAutoCancel(true).build());
  }
  public void onReceive(Context c,Intent intent){schedule(c,"sprout".equals(intent.getAction())?data(c).getLong("next",0):0);}
 }

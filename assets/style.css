@@ -12,7 +12,7 @@ main{padding:8px 15px 110px}
 .brand h1,.pin h1{font-size:22px;margin:10px 0;letter-spacing:0}
 .brand button{padding:5px 9px;font-size:13px;background:#ffebbd;color:#744324;min-height:38px}
 .brand button span{padding-right:5px;border-right:1px solid #e5bb7a}
-.plot .scene{background:#c3e2d3 url(garden.svg) center/cover;margin:0}
+.plot .scene{background:#c3e2d3 center/cover;margin:0}
 .plot header{margin:7px 14px;font-size:14px}.plot small{color:#597246}
 .datebar{margin-top:10px;background:#f1ead8;border-radius:15px;gap:0}
 .datebar button{font-size:14px;background:none;padding:5px 9px;color:#604f40}
@@ -34,16 +34,41 @@ main{padding:8px 15px 110px}
 .history button.lost,.dates .lost{background:#ffe0ca;color:#99472d}
 .dates{display:flex;flex-wrap:wrap;gap:5px}.dates button{font-size:13px}
 nav{padding:6px 10px 8px;gap:3px}nav button{padding:5px 1px;white-space:nowrap}
-.nod{animation:nod 4s ease-in-out infinite;transform-origin:0 23px}.blink{animation:blink 4.8s infinite}.sway{animation:sway 4s ease-in-out infinite;transform-origin:0 156px}
-.can{transform-origin:-14px 43px;animation:pour 5s ease-in-out infinite}
-.drops{opacity:0;stroke-dasharray:5 24;animation:drip 5s linear infinite}
-.watering .can,.watering .drops{animation-duration:2.1s;animation-iteration-count:1}
-.flutter{animation:fly 7s ease-in-out infinite}
-@keyframes fly{0%,100%{transform:translate(197px,57px) rotate(15deg)}30%{transform:translate(174px,41px) rotate(-19deg)}60%{transform:translate(186px,64px) scale(.65,1)}80%{transform:translate(204px,50px) rotate(12deg)}}
-@keyframes sway{50%{transform:rotate(4deg)}}
-@keyframes nod{50%{transform:translateY(2px) rotate(-5deg)}}
-@keyframes blink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.06)}}
-@keyframes pour{0%,65%,100%{transform:rotate(7deg)}20%,48%{transform:rotate(-6deg)}}
-@keyframes drip{0%,15%,55%,100%{opacity:0;stroke-dashoffset:0}20%{opacity:1}50%{opacity:1;stroke-dashoffset:-87}}
 @media(max-width:365px){.datebar span{display:none}.brand h1,.pin h1{font-size:19px}.brand button{font-size:12px}.pin button{padding:5px 6px;font-size:13px}main{padding-left:10px;padding-right:10px}}
 @media(prefers-reduced-motion:reduce){.drops{opacity:0}}
+@font-face{font-family:KuaiLe;src:url("ZCOOLKuaiLe-Regular.ttf") format("truetype");font-display:swap}
+body,.pin em{font-family:KuaiLe,system-ui,sans-serif}
+body{line-height:1.45}h1,h2,h3,strong,b,button{font-weight:700}small,p,.home .detail small,.datebar span{font-size:14px}
+.home .detail strong{font-size:17px}.detail i,.chip span{font-family:system-ui,sans-serif}
+.clock,.clock>label:first-child,.slots{display:flex;align-items:center;gap:8px}
+.clock>label:first-child{flex:1;white-space:nowrap}.typed{font-size:20px;text-align:center;margin:5px 0;min-width:0}
+.picker{position:relative;background:#e1edda;color:#46643c;padding:11px;border-radius:14px;overflow:hidden}
+.picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0}.picker input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
+#clocks{margin:6px 0 12px}.multi{display:block}.multi .detail{width:100%}.multi .detail b{margin-left:auto;color:var(--green);white-space:nowrap}
+.slots{margin-top:7px;flex-wrap:wrap}.slots button,.slots small{flex:1 0 76px;padding:8px 6px;min-height:40px;text-align:center}
+.slots button{background:#f2ead5;border-radius:13px}.slots .hit{background:#dcebcf;color:#3d633b}
+.blue{color:#4685ac}.history button.partial{background:#d6eaf4;color:#24536a}
+@media(max-width:355px){.home .detail small,.datebar button,.pin button{font-size:13px}.multi .detail b{font-size:14px}}
+.preset{margin:0 0 10px;font-size:14px;color:#4c683e;background:#eaf0df}
+form .full{position:sticky;bottom:0;z-index:1;box-shadow:0 12px 0 12px var(--paper);margin:9px 0 0}
+dialog{scroll-padding-bottom:76px}dialog .warn{z-index:3}
+.slots button{flex-basis:100px}.clock>label:first-child{min-width:0}.picker{flex-shrink:0}
+.typed:focus{outline:2px solid #6d905f;background:#fff9e9}
+.portrait{display:flex;align-items:center;gap:10px}.portrait img{width:56px;height:50px;object-fit:cover;object-position:85%;border-radius:13px}
+.sway{animation:sway 5s ease-in-out infinite;transform-origin:0 172px}.wander{animation:drift 11s infinite ease-in-out}
+.flap{animation:flap .33s ease-in-out infinite alternate}.reed{animation:sway 3s ease-in-out infinite;transform-origin:0 0}
+.dust{animation:dust 6s linear infinite}.rain,.ripple{opacity:0}
+.watering .rain{animation:rain .76s ease-in both}.watering .ripple{transform-origin:113px 171px;animation:ripple .8s .77s ease-out both}
+.watering .unfold{animation-delay:.82s}
+@keyframes rain{0%{opacity:0;transform:translate(14px,-90px) rotate(12deg)}30%{opacity:1}90%{opacity:.96}100%{opacity:0;transform:translate(0,0)}}
+@keyframes ripple{0%{opacity:.94;transform:scale(.1)}100%{opacity:0;transform:scale(2)}}
+@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(4deg)}}
+@keyframes flap{from{transform:scaleX(.2)}to{transform:scaleX(1)}}
+@keyframes drift{0%,100%{transform:translate(61px,102px) rotate(34deg)}22%{transform:translate(90px,42px) rotate(23deg)}45%{transform:translate(160px,58px) rotate(54deg)}63%{transform:translate(171px,106px) rotate(-38deg)}85%{transform:translate(79px,76px) rotate(-48deg)}}
+@keyframes dust{0%{opacity:0;transform:translate(0,0)}35%{opacity:.95}63%{opacity:.46;transform:translate(7px,-24px)}100%{opacity:0;transform:translate(24px,-46px)}}
+@media(prefers-reduced-motion:reduce){.wander{transform:translate(68px,85px)}}
+.templates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.templates button,.empty .templates button{font-size:14px;min-width:0;margin:0;padding:8px 1px;line-height:1.25}
+.templates span{display:block;font:21px system-ui;margin-bottom:3px}.empty{padding:18px 10px}.empty p{margin:4px 0 14px}
+details.preset{background:none}summary{padding:6px 0;cursor:pointer}.icons{grid-template-columns:repeat(5,1fr)}
+@media(max-width:360px){.empty .templates button,.templates button{font-size:13px}.templates{gap:5px}}

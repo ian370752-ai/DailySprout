@@ -6,12 +6,54 @@ const {pathToFileURL}=require('node:url')
  const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2})
  p.setDefaultTimeout(3000)
  let errors=[]
+ p.on('requestfailed',r=>errors.push(r.url()))
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
  p.on('console',m=>{if(m.type()==='error')console.log(m.text())})
  await p.goto(pathToFileURL(__dirname+'/assets/index.html').href)
  const click=a=>p.locator('[data-a="'+a+'"]').first().click()
  const shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+n+'.png'})}
- await shot('empty')
+ await p.evaluate(()=>document.fonts.ready)
+ await p.evaluate(()=>{
+  let h={...blank(),items:[],owned:[0,3,4,5],pet:5,schema:'DailySprout/1'}
+  if(wallet(validate(h))!==-120)throw Error('price migration')
+  if(normalizeTime('730')!=='07:30'||normalizeTime('2359')!=='23:59'||normalizeTime('2400')!=='')throw Error('time boundaries')
+ })
+ assert(await p.evaluate(()=>[...document.fonts].some(f=>f.family==='KuaiLe'&&f.status==='loaded')))
+ assert.equal(await p.locator('.empty .templates button').count(),9)
+ await p.waitForTimeout(1050);await shot('empty')
+ await p.setViewportSize({width:320,height:680})
+ assert(await p.evaluate(()=>document.querySelectorAll('.templates button')[8].getBoundingClientRect().right<=innerWidth))
+ await p.setViewportSize({width:390,height:844})
+ await click('new');await p.click('.preset summary');await p.locator('dialog [data-a="seed:7"]').click()
+ assert.equal(await p.inputValue('[name=title]'),'练琴');await click('close')
+ await click('seed:3')
+ assert.equal(await p.inputValue('[name=frequency]'),'2')
+ await p.fill('[name=time]','0730')
+ assert.equal(await p.inputValue('[name=time]'),'07:30')
+ await p.fill('[name=extra1]','2560');await p.click('.full');assert.match(await p.textContent('.warn'),/有效时间/)
+ await p.fill('[name=extra1]','0730');await p.click('.full');assert.match(await p.textContent('.warn'),/重复/)
+ await p.fill('[name=extra1]','2130');await p.click('.full')
+ await p.locator('.slots button').first().click()
+ assert(await p.evaluate(()=>get(1).log.length===0&&wallet(db)===5))
+ await p.reload()
+ assert.equal(await p.locator('.slots .hit').count(),1)
+ await p.evaluate(()=>restore(JSON.stringify(db)));await click('yes')
+ await p.locator('.slots button').last().click()
+ assert(await p.evaluate(()=>get(1).log.length===1&&wallet(db)===10))
+ await p.locator('.slots button').first().click();await click('yes')
+ assert(await p.evaluate(()=>get(1).log.length===0&&wallet(db)===5))
+ await click('info:1');await click('edit:1');await p.selectOption('[name=frequency]','1');await p.click('.full')
+ assert(await p.evaluate(()=>times(get(1),today).length===2&&times(get(1),add(today,1)).length===1))
+ await p.evaluate(()=>{
+  const old={...blank(),schema:'DailySprout/1',items:[{...get(1),plans:undefined,log:[today],water:{[today]:0}}]}
+  if(!save(old)||wallet(db)!==5)throw Error('legacy')
+  const h=get(1)
+  h.plans=[{from:today,times:['07:30','22:00']}]
+  let rejected=false
+  try{validate(db)}catch{rejected=true}
+  if(!rejected)throw Error('invalid multi')
+  save(blank())
+ });await p.reload()
  for(let i=0;i<3;i++){if(i===0)await click('seed:0');else {await click('new');await p.fill('[name=title]',i===1?'读书十分钟':'早点睡觉');await p.locator('[name=icon]').nth(i===1?0:5).check();await p.fill('[name=time]',i===1?'20:00':'22:30')};await p.click('.full')}
  await p.click('.tick');await p.waitForTimeout(2700)
  await shot('today')
@@ -60,7 +102,10 @@ const {pathToFileURL}=require('node:url')
   check(save({...db,items:[h]}));check(thirsty());check(wallet(db)===70)
  })
  await click('tab:0');await p.waitForTimeout(1100);await shot('flower')
- await click('shop');await click('buy:4');await click('yes')
+ await click('shop');await click('buy:4');assert.match(await p.textContent('.warn'),/110/);await click('close')
+ await p.evaluate(()=>{
+  if(!save({...db,schema:'DailySprout/1',owned:[0,3,4],pet:4}))throw Error('legacy pet')
+ })
  assert.equal(await p.evaluate(()=>wallet(db)),30)
  await p.evaluate(()=>restore('{"schema":"DailySprout/1"}'))
  assert.equal(await p.evaluate(()=>db.pet),4)
@@ -79,17 +124,44 @@ const {pathToFileURL}=require('node:url')
    })
    db.pet=3;tab=0;shown=today;save()
   })
-  await p.waitForTimeout(3100);await shot('cover');await click('tab:2');await shot('allhabits')
+  await p.waitForTimeout(3100);await p.evaluate(()=>{
+   let h={...get(1),id:6,name:'早晚刷牙',icon:'🦷',start:today,time:'07:30',plans:[{from:today,times:['07:30','21:30']}],log:[],water:{[today]:[0,null]}}
+   db.items.pop();db.items.push(h);save()
+  })
+  await p.waitForTimeout(1200);await shot('cover')
+  await p.evaluate(()=>{
+   const h=get(2)
+   h.start=add(today,-140)
+   h.log=range(130).map(i=>add(today,-i))
+   h.water=Object.fromEntries(h.log.map(s=>[s,0]))
+   save()
+  })
+  await click('shop');await click('buy:6');await click('yes')
+  assert(await p.evaluate(()=>db.pet===6&&prices[6]===600))
+  await p.waitForTimeout(2700);await shot('fox');await click('shop');await click('buy:3');await p.waitForTimeout(2600)
+  await click('info:6');await click('edit:6');await shot('times');await p.setViewportSize({width:320,height:640});assert(await p.evaluate(()=>document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth));await p.setViewportSize({width:390,height:844});await click('close');await click('tab:2');await shot('allhabits')
   await click('info:1');await click('earlier:1:'+await p.evaluate(()=>today.slice(0,8)+'01'));await shot('detail')
  }
  await p.addInitScript(()=>{
-  window.Android={load:()=>localStorage.mock||'',save:s=>{localStorage.mock=s;return true},check:manual=>setTimeout(()=>updateResult(manual?'v1.1.1':'',manual),20),request:()=>window.requested=true,enabled:()=>true,exact:()=>true,download:v=>window.downloaded=v,action:cmd=>window.actionTaken=cmd}
+  window.Android={load:()=>localStorage.mock||'',save:s=>{localStorage.mock=s;return true},check:manual=>setTimeout(()=>updateResult(manual?'v1.2.1':'',manual),20),request:()=>window.requested=true,enabled:()=>true,exact:()=>true,download:v=>window.downloaded=v,action:cmd=>window.actionTaken=cmd}
  })
  await p.reload();await click('seed:1');await p.click('.full');await click('yes')
  assert(await p.evaluate(()=>db.notify&&window.requested))
  await click('tab:3');await click('export');assert.equal(await p.evaluate(()=>window.actionTaken),'export')
- await click('update');await click('yes');assert.equal(await p.evaluate(()=>window.downloaded),'v1.1.1')
+ await click('update');await click('yes');assert.equal(await p.evaluate(()=>window.downloaded),'v1.2.1')
  await p.reload();assert.equal(await p.evaluate(()=>db.items.length),1)
+ await p.evaluate(async()=>{
+  for(let id=3;id<=6;id++){
+   let img=new Image();img.src='pet'+id+'.png';await img.decode()
+   if(img.naturalWidth<1000)throw Error('missing art')
+  }
+  for(let i=0;i<3;i++){
+   for(let n of [0,1,3,6,10]){
+    const container=document.createElement('div');container.innerHTML=meadow(3,i,n,false)
+    if(!container.querySelector('.scene'))throw Error('missing stage')
+   }
+  }
+ })
  assert.deepEqual(errors,[]);console.log('OK')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
