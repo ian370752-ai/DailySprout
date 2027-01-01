@@ -19,8 +19,8 @@ public class Main extends Activity {
  void message(String s){runOnUiThread(()->Toast.makeText(this,s,Toast.LENGTH_LONG).show());}
  public void onCreate(Bundle saved){
   super.onCreate(saved);
-  getWindow().setStatusBarColor(0xfff5f6f8);
-  getWindow().setNavigationBarColor(0xffffffff);
+  getWindow().setStatusBarColor(0xfffff5e2);
+  getWindow().setNavigationBarColor(0xfffffdf6);
   getWindow().getDecorView().setSystemUiVisibility(8208);
   getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(Reminder.CHANNEL,"习惯提醒",NotificationManager.IMPORTANCE_HIGH));
   web=new WebView(this);

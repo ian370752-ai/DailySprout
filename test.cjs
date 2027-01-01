@@ -35,6 +35,7 @@ const {pathToFileURL}=require('node:url')
   await click('close')
  }
  await click('seed:3')
+ assert(await p.evaluate(()=>['dialog h2','input.typed','select','form label','.full'].every(q=>getComputedStyle(document.querySelector(q)).fontFamily.startsWith('KuaiLe'))))
  assert.equal(await p.inputValue('[name=frequency]'),'2')
  await p.fill('[name=time]','0730')
  assert.equal(await p.inputValue('[name=time]'),'07:30')
@@ -163,14 +164,15 @@ const {pathToFileURL}=require('node:url')
   await click('info:1');await click('earlier:1:'+await p.evaluate(()=>today.slice(0,8)+'01'));await shot('detail')
  }
  await p.addInitScript(()=>{
-  window.Android={load:()=>localStorage.mock||'',save:s=>{localStorage.mock=s;return true},check:manual=>setTimeout(()=>updateResult(manual?'v1.3.1':'',manual),20),request:()=>window.requested=true,enabled:()=>true,exact:()=>true,download:v=>window.downloaded=v,action:cmd=>window.actionTaken=cmd}
+  window.Android={load:()=>localStorage.mock||'',save:s=>{localStorage.mock=s;return true},check:manual=>setTimeout(()=>updateResult(manual?'v1.3.2':'',manual),20),request:()=>window.requested=true,enabled:()=>true,exact:()=>true,download:v=>window.downloaded=v,action:cmd=>window.actionTaken=cmd}
  })
  await p.reload();await click('seed:1');await p.click('.full');await click('yes')
  assert(await p.evaluate(()=>db.notify&&window.requested))
  await click('tab:3');await shot('settings')
  assert(await p.evaluate(()=>getComputedStyle(document.querySelector('.preferences h2')).fontWeight==='700'&&getComputedStyle(document.querySelector('.preferences .setting')).fontWeight==='400'))
+ assert(await p.evaluate(()=>['h1','h2','.setting','.setting b','p','nav button'].every(q=>getComputedStyle(document.querySelector(q)).fontFamily.startsWith('KuaiLe'))))
  await click('export');assert.equal(await p.evaluate(()=>window.actionTaken),'export')
- await click('update');await click('yes');assert.equal(await p.evaluate(()=>window.downloaded),'v1.3.1')
+ await click('update');await click('yes');assert.equal(await p.evaluate(()=>window.downloaded),'v1.3.2')
  await p.reload();assert.equal(await p.evaluate(()=>db.items.length),1)
  await p.evaluate(async()=>{
   for(let id=3;id<=6;id++){
