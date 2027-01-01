@@ -1,0 +1,117 @@
+package io.github.ian370752.dailysprout;
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.*;
+import android.provider.Settings;
+import android.webkit.*;
+import android.widget.Toast;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import org.json.*;
+
+public class Main extends Activity {
+ static final String REPO="https://github.com/ian370752-ai/DailySprout";
+ static final int LIMIT=16*1024*1024;
+ WebView web;
+ void js(String script){runOnUiThread(()->{if(!isDestroyed())web.evaluateJavascript(script,null);});}
+ void message(String s){runOnUiThread(()->Toast.makeText(this,s,Toast.LENGTH_LONG).show());}
+ public void onCreate(Bundle saved){
+  super.onCreate(saved);
+  getWindow().setStatusBarColor(0xfffaf5e7);
+  getWindow().setNavigationBarColor(0xfffffdf6);
+  getWindow().getDecorView().setSystemUiVisibility(8208);
+  getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(Reminder.CHANNEL,"习惯提醒",NotificationManager.IMPORTANCE_HIGH));
+  web=new WebView(this);
+  web.getSettings().setJavaScriptEnabled(true);
+  web.getSettings().setAllowFileAccess(false);
+  web.getSettings().setAllowContentAccess(false);
+  web.getSettings().setBlockNetworkLoads(true);
+  web.setWebViewClient(new WebViewClient(){
+   public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
+  });
+  web.setWebChromeClient(new WebChromeClient());
+  web.addJavascriptInterface(new Bridge(),"Android");
+  setContentView(web);
+  web.loadUrl("file:///android_asset/index.html");
+ }
+ public void onResume(){super.onResume();Reminder.schedule(this,0);js("window.refresh && refresh()");}
+ public void onBackPressed(){web.evaluateJavascript("window.back && back()",v->{if(!"true".equals(v))finish();});}
+ void launch(Intent i,int code){runOnUiThread(()->{try{startActivityForResult(i,code);}catch(Exception e){message("系统暂不支持此操作");}});}
+ static String read(InputStream src,int limit)throws IOException{
+  try(InputStream in=src;ByteArrayOutputStream b=new ByteArrayOutputStream()){
+   byte[] buf=new byte[8192];int n;
+   while((n=in.read(buf))!=-1){if(b.size()+n>limit)throw new IOException();b.write(buf,0,n);}
+   return b.toString("UTF-8");
+  }
+ }
+ public void onActivityResult(int code,int result,Intent data){
+  super.onActivityResult(code,result,data);
+  if(result!=RESULT_OK||data==null||data.getData()==null)return;
+  Uri u=data.getData();
+  if(!"content".equals(u.getScheme()))return;
+  new Thread(()->{
+   try{
+    if(code==1){
+     try(OutputStream o=getContentResolver().openOutputStream(u,"wt")){
+      o.write(Reminder.data(this).getString("json","{\"schema\":\"DailySprout/1\",\"items\":[],\"notify\":false,\"auto\":true,\"owned\":[0,3],\"plant\":0,\"pet\":3}").getBytes(StandardCharsets.UTF_8));
+     }
+     message("已导出完整备份");
+    }else if(code==2){
+     String text=read(getContentResolver().openInputStream(u),LIMIT);
+     js("restore("+JSONObject.quote(text)+")");
+    }
+   }catch(Exception e){message("读写失败，请检查文件或剩余空间");}
+  }).start();
+ }
+ public class Bridge{
+  @JavascriptInterface public String load(){return Reminder.data(Main.this).getString("json","");}
+  @JavascriptInterface public boolean save(String s){
+   if(s.getBytes(StandardCharsets.UTF_8).length>LIMIT)return false;
+   boolean ok=Reminder.data(Main.this).edit().putString("json",s).commit();
+   if(ok)Reminder.schedule(Main.this,0);
+   return ok;
+  }
+  @JavascriptInterface public boolean enabled(){
+   NotificationManager nm=getSystemService(NotificationManager.class);
+   return nm.areNotificationsEnabled()&&nm.getNotificationChannel(Reminder.CHANNEL).getImportance()!=0;
+  }
+  @JavascriptInterface public boolean exact(){return Reminder.exact(Main.this);}
+  @JavascriptInterface public void request(){
+   if(Build.VERSION.SDK_INT>=33&&!enabled())runOnUiThread(()->requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},3));
+   else if(!enabled())action("permission");
+  }
+  @JavascriptInterface public void action(String cmd){
+   switch(cmd){
+    case "export":launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"DailySprout-"+java.time.LocalDate.now()+".json"),1);break;
+    case "import":launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),2);break;
+    case "permission":launch(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()),-1);break;
+    case "alarm":if(Build.VERSION.SDK_INT>=31)launch(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())),-1);else message("系统已支持准时提醒");break;
+    case "site":launch(new Intent(Intent.ACTION_VIEW,Uri.parse(REPO)),-1);break;
+   }
+  }
+  @JavascriptInterface public void check(boolean manual){
+   new Thread(()->{
+    String result="error";
+    try{
+     HttpURLConnection c=(HttpURLConnection)new URL("https://api.github.com/repos/ian370752-ai/DailySprout/releases/latest").openConnection();
+     c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setRequestProperty("User-Agent","DailySprout");
+     JSONObject r=new JSONObject(read(c.getInputStream(),524288));
+     String tag=r.getString("tag_name");
+     if(!tag.matches("v[0-9]{1,5}([.][0-9]{1,5}){2}"))throw new IOException();
+     String[] v=tag.substring(1).split("[.]"),local=getPackageManager().getPackageInfo(getPackageName(),0).versionName.split("[.]");
+     result="";
+     for(int i=0;i<3;i++){
+      int diff=Integer.parseInt(v[i])-Integer.parseInt(local[i]);
+      if(diff!=0){if(diff>0)result=tag;break;}
+     }
+    }catch(Exception ignored){}
+    js("updateResult("+JSONObject.quote(result)+","+manual+")");
+   }).start();
+  }
+  @JavascriptInterface public void download(String tag){
+   if(tag.matches("v[0-9]{1,5}([.][0-9]{1,5}){2}"))launch(new Intent(Intent.ACTION_VIEW,Uri.parse(REPO+"/releases/download/"+tag+"/DailySprout-"+tag+".apk")),-1);
+  }
+ }
+}

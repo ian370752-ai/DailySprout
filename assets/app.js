@@ -1,0 +1,159 @@
+'use strict'
+const $=s=>document.querySelector(s), main=$('main'),dlg=$('dialog'),host=window.Android
+const iso=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
+const pad=n=>String(n).padStart(2,'0'), date=s=>new Date(s+'T12:00:00')
+function add(s,n){let d=date(s);d.setDate(d.getDate()+n);return iso(d)}
+const day=s=>(date(s).getDay()+6)%7, week='一二三四五六日'
+const range=n=>Array.from({length:n},(_,i)=>i+1)
+const end=s=>new Date(date(s).getFullYear(),date(s).getMonth()+1,0).getDate()
+const icons=['📖','💧','🏃','🌱','🎨','🌙','🥕','🎸','🧘','📝','🦷','💪']
+const kinds=['每天','每周','每月','隔几天','累计次数']
+const validDate=s=>typeof s==='string'&&/^20\d\d-\d\d-\d\d$/.test(s)&&iso(date(s))===s
+function validate(x){
+ const num=(n,m)=>Number.isInteger(n)&&n>=1&&n<=m
+ const arr=(a,m)=>Array.isArray(a)&&a.length&&a.length<=m&&a.every(i=>num(i,m))&&new Set(a).size===a.length
+ if(!x||x.schema!=='DailySprout/1'||typeof x.notify!=='boolean'||typeof x.auto!=='boolean'||!Array.isArray(x.items))throw Error()
+ let ids=new Set()
+ for(let h of x.items){
+ if(!num(h.id,2147483646)||ids.has(h.id)||typeof h.name!=='string'||!h.name.trim()||h.name.length>40||
+ !icons.includes(h.icon)||!validDate(h.start)||(h.stop!==null&&(!validDate(h.stop)||h.stop<h.start))||
+ typeof h.time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(h.time)||!num(h.kind+1,5)||typeof h.kind!=='number'||
+ !arr(h.days,7)||!arr(h.dates,31)||!num(h.gap,365)||!['abs','rel','back'].includes(h.mode)||
+ !num(h.nth,6)||!num(h.dow,7)||!['week','month'].includes(h.unit)||!num(h.goal,h.unit==='week'?7:31)||
+ !Array.isArray(h.log)||!h.log.every(s=>validDate(s)&&s>=h.start&&(!h.stop||s<h.stop))||new Set(h.log).size!==h.log.length)throw Error()
+ ids.add(h.id)
+ }
+ checkGarden(x);return x
+}
+function period(h,s){return h.unit==='week'?add(s,-day(s)):s.slice(0,8)+'01'}
+function count(h,s){let p=period(h,s);return h.log.filter(t=>t>=p&&t<=s).length}
+function due(h,s){
+ if(s<h.start||h.stop&&s>=h.stop)return false
+ let n=+s.slice(-2)
+ switch(h.kind){
+ case 0:return true
+ case 1:return h.days.includes(day(s)+1)
+ case 2:if(h.mode==='rel')return day(s)+1===h.dow&&(h.nth===6?n+7>end(s):Math.ceil(n/7)===h.nth)
+ return h.dates.some(i=>h.mode==='back'?end(s)-i+1===n:Math.min(i,end(s))===n)
+ case 3:return (Date.parse(s)-Date.parse(h.start))%((h.gap+1)*86400000)===0
+ case 4:return h.log.includes(s)||count(h,s)<h.goal
+ }
+}
+const label=h=>['每天','每周'+h.days.map(i=>week[i-1]).join('、'),h.mode==='rel'?'每月'+(h.nth===6?'最后一个':'第'+h.nth+'个')+'周'+week[h.dow-1]:'每月'+(h.mode==='back'?'倒数第':'')+h.dates.join('、')+(h.mode==='back'?'天':'日'),'隔'+h.gap+'天','每'+(h.unit==='week'?'周':'月')+h.goal+'次'][h.kind]
+let today=iso(new Date()),selected=today,tab=0,timer
+const blank=()=>({schema:'DailySprout/1',items:[],owned:[0,3],plant:0,pet:3,notify:false,auto:true})
+const read=()=>validate(JSON.parse((host?host.load():localStorage.data)||JSON.stringify(blank())))
+let db=read()
+function toast(msg){if(dlg.open){let w=dlg.querySelector('.warn')||document.createElement('div');w.className='warn';w.textContent=msg;dlg.prepend(w);return}let a=$('aside');a.textContent=msg;a.className='show';clearTimeout(timer);timer=setTimeout(()=>a.className='',2600)}
+function save(x=db){
+ try{const str=JSON.stringify(validate(x));if(host){if(!host.save(str))throw Error()}else localStorage.data=str
+ db=x;dlg.close();render();return true
+ }catch{db=read();toast('保存失败，原记录已保留');return false}
+}
+const safe=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const button=(a,t,c='')=>'<button type="button" class="'+c+'" data-a="'+a+'">'+t+'</button>'
+const get=id=>db.items.find(h=>h.id===+id)
+const list=s=>db.items.filter(h=>due(h,s)).sort((a,b)=>a.time.localeCompare(b.time))
+function row(h,s){
+ const done=h.log.includes(s),flex=h.kind===4,full=flex&&!done&&h.log.filter(t=>period(h,t)===period(h,s)).length>=h.goal
+ let status=done?'✓ 已完成':s>today?'待安排':flex?(s<today&&missed(h,s)?'未达标':'可打卡'):s===today?'打卡':'未完成'
+ return '<article class="'+(done?'finished':'')+'">'+button('info:'+h.id,'<i>'+h.icon+'</i><span><strong>'+safe(h.name)+'</strong><small>'+h.time+' · '+label(h)+(flex?' · '+count(h,s)+'/'+h.goal:'')+'</small><small>已坚持 '+h.log.length+' 天</small></span>','detail')+ (full?'<small>本期已达标</small>':s<=today?button('tick:'+h.id+':'+s,status,'tick'):'<small>未到期</small>')+'</article>'
+}
+function render(){
+ let d=date(today),items=list(today),n=items.filter(h=>h.log.includes(today)).length
+ $('nav').innerHTML=['今日','日历','花园','设置'].map((t,i)=>button('tab:'+i,'<svg viewBox="0 0 24 24"><path d="'+['M3 10L12 3L21 10V21H15V14H9V21H3Z','M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21M9 16L11 18L15 14','M12 22V12Q3 13 2 5Q12 4 12 12Q12 2 22 3Q22 12 12 12M5 22Q12 17 19 22','M3 6H8M14 6H21M3 17H12M18 17H21M8 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0'][i]+'"/></svg>'+t,i===tab?'active':'')).join('')
+ if(!tab)main.innerHTML='<header><h1>今天也浇水了</h1><small>'+ (d.getMonth()+1)+'月'+d.getDate()+'日 · 周'+week[day(today)]+'</small></header><section class="hero"><b>'+(items.length&&n===items.length?'今日浇水完成！':n?'小芽在长大':'慢慢来，也很好')+'</b><div>'+n+' <em>/ '+items.length+' 项</em></div><progress value="'+n+'" max="'+(items.length||1)+'"></progress></section><header><h2>今日习惯</h2>'+button('new','＋ 添加习惯','green')+'</header>'+ (items.map(h=>row(h,today)).join('')||'<section class="empty">'+(db.items.length?'今天没有待办，给自己放个假吧':'<b>种下第一颗种子吧</b><p>从一件容易做到的小事开始</p>'+['喝杯水','读书十分钟','早点睡觉'].map((t,i)=>button('seed:'+i,['💧','📖','🌙'][i]+' '+t)).join(''))+'</section>')
+ if(tab===1)calendar()
+ if(tab===2)main.innerHTML=garden()+(db.items.map(h=>'<article>'+button('info:'+h.id,'<i>'+h.icon+'</i><span><strong>'+safe(h.name)+'</strong><small>'+(h.stop?'已归档 · ':'')+label(h)+'</small></span>','detail')+'<b>'+h.log.length+' 天 ›</b></article>').join('')||'添加习惯后，在这里查看坚持天数')
+ if(tab===3)main.innerHTML='<h1>设置</h1><h2>提醒</h2>'+setting('notify','按习惯时间提醒',db.notify?'已开启':'已关闭')+setting('permission','系统通知',host&&host.enabled()?'已允许':'去设置')+setting('alarm','准时提醒权限',host&&host.exact()?'已允许':'去设置')+'<p>累计目标每天提醒一次，达标后当期停止。未授权准时提醒时，系统可能延迟送达。</p><h2>我的数据</h2>'+setting('export','导出全部数据','JSON ↗')+setting('import','导入完整备份','选择文件 ›')+'<p>记录仅保存在本机。备份包含习惯、打卡、花园、金币和应用设置，请妥善保管。</p><h2>今天也浇水了 · v1.0.0</h2>'+setting('auto','启动时自动检查更新',db.auto?'已开启':'已关闭')+setting('update','检查新版本','GitHub ›')+setting('site','查看开源项目','↗')
+}
+function setting(a,t,v){return button(a,t+'<b>'+v+'</b>','setting')}
+function calendar(){
+ let first=selected.slice(0,8)+'01'
+ main.innerHTML='<header><h1>打卡日历</h1>'+button('now','回今天')+'</header><section class="month"><header>'+button('prev','‹')+'<b>'+selected.slice(0,4)+' 年 '+Number(selected.slice(5,7))+' 月</b>'+button('next','›')+'</header><div class="grid">'+[...week].map(x=>'<small>'+x+'</small>').join('')+'<span></span>'.repeat(day(first))+range(end(first)).map(i=>{
+ let s=first.slice(0,8)+pad(i),a=list(s),done=a.some(h=>h.log.includes(s)),miss=s<today&&a.some(h=>missed(h,s))
+ return button('day:'+s,i+'<div>'+(done?'<u>●</u>':'')+(miss?'<del>●</del>':'')+'</div>',s===selected?'green':s===today?'today':'')
+ }).join('')+'</div><small><u>●</u> 已完成　<del>●</del> 有漏打</small></section><h2>'+selected.slice(5).replace('-',' 月 ')+' 日</h2>'+ (list(selected).map(h=>row(h,selected)).join('')||'<p>这天没有安排</p>')+'<p>点击「未完成」可补打。累计目标按整周或整月计算，可打卡日不算漏打。</p>'
+}
+function popup(html){dlg.innerHTML=html; if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+function confirmBox(title,msg,fn){popup('<h2>'+title+'</h2><p>'+msg+'</p><footer>'+button('close','取消')+button('yes','确认','green')+'</footer>');$('[data-a=yes]').onclick=()=>{dlg.close();fn()}}
+function info(h){
+ popup('<h2>'+h.icon+' '+safe(h.name)+'</h2><p>'+h.start+' 开始 · '+h.time+' · '+label(h)+'</p><h2>累计坚持 '+h.log.length+' 天</h2><p>'+[...h.log].sort().reverse().join('　')+'</p><footer>'+button('close','返回')+(h.stop?'已归档':button('archive:'+h.id,'归档')+button('edit:'+h.id,'编辑','green'))+'</footer>')
+}
+
+function editor(h,seed){
+ let a=h||{id:Math.max(0,...db.items.map(x=>x.id))+1,icon:icons[[1,0,5][seed]??3],name:['喝杯水','读书十分钟','早点睡觉'][seed]||'',start:today,stop:null,time:['08:00','20:00','22:30'][seed]||'08:00',kind:0,days:[day(today)+1],dates:[+today.slice(-2)],mode:'abs',gap:1,nth:1,dow:1,unit:'week',goal:3,log:[],water:{}}
+ let opts=(arr,selected,offset=0)=>arr.map((t,i)=>'<option value="'+(i+offset)+'" '+(selected===i+offset?'selected':'')+'>'+t+'</option>').join('')
+ let multi=(key,arr)=>arr.map((v,i)=>'<label class="chip"><input type="checkbox" name="'+key+'" value="'+(i+1)+'" '+(a[key].includes(i+1)?'checked':'')+'><span>'+v+'</span></label>').join('')
+ let lock=h&&(h.start<today||h.log.length)
+ popup('<header><h2>'+(h?'编辑习惯':'种下新习惯')+'</h2>'+button('close','✕')+'</header><form><input aria-label="习惯名称" name="title" maxlength="40" required placeholder="想坚持做什么？" value="'+safe(a.name)+'"><div class="icons">'+icons.map(t=>'<label class="chip"><input type="radio" name="icon" value="'+t+'" '+(a.icon===t?'checked':'')+'><span>'+t+'</span></label>').join('')+'</div><label>提醒时刻<input required name="time" type="time" value="'+a.time+'"></label><fieldset '+(lock?'disabled':'')+'><label>开始日期<input name="start" required type="date" min="'+(h?a.start:today)+'" max="2099-12-31" value="'+a.start+'"></label><label>重复方式<select name="kind">'+opts(kinds,a.kind)+'</select></label><div id="weekly">'+multi('days',[...week])+'</div><div id="monthly"><select name="mode"><option value="abs">按日期（可多选）</option><option value="back">倒数第几天（可多选）</option><option value="rel">第几个星期几</option></select><div id="dates">'+multi('dates',range(31))+'<p>固定日期超出当月时取月末，倒数日期不存在时跳过。</p></div><div id="relative"><select name="nth">'+opts(['第一个','第二个','第三个','第四个','第五个','最后一个'],a.nth,1)+'</select><select name="dow">'+opts([...week].map(t=>'星期'+t),a.dow,1)+'</select></div></div><div id="interval">间隔天数<input name="gap" type="number" value="'+a.gap+'"><p>隔 1 天即每 2 天一次，最多隔 365 天。</p></div><div id="quota"><select name="unit"><option value="week">每周</option><option value="month">每月</option></select>目标次数<input name="goal" type="number" value="'+a.goal+'"><p>每天最多一次，周一开始新一周。首期与短月请留足天数。</p></div></fieldset>'+(lock?'<p>为保留历史计划，变更周期请归档后新建。</p>':'')+'<button class="green full">保存习惯</button></form>')
+ let f=$('form'),e=f.elements
+ e.mode.value=a.mode;e.unit.value=a.unit
+ f.onchange=()=>{let k=+e.kind.value;['weekly','monthly','interval','quota'].forEach((id,i)=>$('#'+id).hidden=k!==i+1)
+ $('#dates').hidden=e.mode.value==='rel';$('#relative').hidden=!$('#dates').hidden}
+ f.onchange()
+ f.onsubmit=ev=>{
+ ev.preventDefault()
+ let next={...a,name:e.title.value.trim(),time:e.time.value,icon:e.icon.value}
+ if(!next.name)return toast('写下习惯名称吧')
+ if(!lock){
+ let k=+e.kind.value
+ Object.assign(next,{kind:k,start:e.start.value,mode:e.mode.value,nth:+e.nth.value,dow:+e.dow.value})
+ if(k===1||k===2&&next.mode!=='rel'){
+ let field=k===1?'days':'dates'
+ next[field]=new FormData(f).getAll(field).map(Number)
+ if(!next[field].length)return toast('请至少选一天')
+ }
+ if(k===3)next.gap=+e.gap.value
+ if(k===4){next.unit=e.unit.value;next.goal=+e.goal.value;if(next.goal>(next.unit==='week'?7:31))return toast('每周最多 7 次，每月最多 31 次')}
+ }
+ try{validate({...db,items:[next]})}catch{return toast('请检查日期、间隔或次数范围')}
+ if(save({...db,items:h?db.items.map(i=>i===h?next:i):db.items.concat(next)})){if(host&&!db.notify&&db.items.length===1&&!h)confirmBox('要开启提醒吗？','习惯已保存。允许通知后，按设置的时刻提醒你打卡。',()=>{db.notify=true;if(save())host.request()});else toast(db.notify?'习惯已保存':'已保存，可在设置中开启提醒')}
+ }
+}
+function toggle(h,s){
+ if(iso(new Date())!==today){refresh();return toast('日期已更新，请重新选择')}
+ let done=h.log.includes(s)
+ if(!done&&h.kind===4&&h.log.filter(t=>period(h,t)===period(h,s)).length>=h.goal)return toast('本期已达标')
+ function commit(){let before=wallet(db);if(done)delete h.water[s];else h.water[s]=db.plant;h.log=done?h.log.filter(t=>t!==s):h.log.concat(s)
+ if(save()){toast(done?'已撤销':'浇水成功 · +'+(wallet(db)-before)+' 金币 · 坚持 '+h.log.length+' 天');if(!done){let m=document.createElement('div');m.className='mini';m.innerHTML=scene(db.plant,db.items.flatMap(j=>Object.values(j.water)).filter(i=>i===db.plant).length,thirsty(),db.pet);document.body.append(m);setTimeout(()=>m.remove(),2200)}}}
+ if(done||s!==today)confirmBox(done?'撤销打卡？':'补打这一天？',safe(h.name)+' · '+s,commit);else commit()
+}
+function restore(str){
+ try{let x=validate(JSON.parse(str))
+ confirmBox('替换本机全部记录？','备份里有 '+x.items.length+' 个习惯、'+x.items.reduce((a,h)=>a+h.log.length,0)+' 条打卡。将覆盖现有习惯和设置，建议先导出。',()=>{if(save(x)){toast('已恢复全部数据');if(x.notify)host.request()}})
+ }catch{toast('备份无效，未更改本机记录')}
+}
+function updateResult(version,manual){
+ if(version==='error'){if(manual)toast('检查失败，请稍后重试');return}
+ if(!version){if(manual)toast('已是最新版本');return}
+ if(!dlg.open)confirmBox('发现新版 '+safe(version),'前往 GitHub 下载 APK，下载后打开文件确认安装。',()=>host.download(version))
+}
+function back(){if(dlg.open)dlg.close();else if(tab){tab=0;render()}else return false;return true}
+document.addEventListener('click',ev=>{
+ let a=ev.target.closest('[data-a]');if(!a)return
+ let [cmd,id,s]=a.dataset.a.split(':'),h=get(id)
+ switch(cmd){
+ case 'shop':return storeView()
+ case 'buy':return buy(+id)
+ case 'tab':tab=+id;window.scrollTo(0,0);break
+ case 'close':return dlg.close()
+ case 'new':case 'seed':return editor(null,id)
+ case 'edit':return editor(h)
+ case 'info':return info(h)
+ case 'archive':return confirmBox('归档这个习惯？','保留已有打卡，停止后续提醒。',()=>{h.stop=h.start>today?h.start:h.log.includes(today)?add(today,1):today;save()})
+ case 'tick':return toggle(h,s)
+ case 'day':selected=id;break
+ case 'now':selected=today;break
+ case 'prev':case 'next':{let d=date(selected);d.setMonth(d.getMonth()+(cmd==='next'?1:-1),1);if(validDate(iso(d)))selected=iso(d);break}
+ case 'notify':case 'auto':db[cmd]=!db[cmd];if(save()&&cmd==='notify'&&db.notify)host?.request();return
+ case 'alarm':case 'permission':case 'site':case 'import':case 'export':return host?.action(cmd)
+ case 'update':toast('正在检查更新…');return host?.check(true)
+ default:return
+ }
+ render()
+})
+function refresh(){let now=iso(new Date());if(now!==today){dlg.close();if(selected===today)selected=now;today=now;render()}else if(tab===3)render()}
+setInterval(refresh,30000);document.addEventListener('visibilitychange',refresh)
+render();if(db.auto)host?.check(false)
+
