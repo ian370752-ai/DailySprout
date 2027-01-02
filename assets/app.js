@@ -231,6 +231,7 @@ function collection(){
 }
 function render(){
  cleanupAtlas();cleanupAtlas=()=>{}
+ const scroll=main.className==='home'&&tab===0?main.querySelector('.swipe')?.scrollTop||0:0
  if(broken){$('nav').innerHTML='';main.innerHTML='<h1>找回小花园</h1><p>记录校验失败，已停止写入。请先导出原始数据。</p>'+setting('export','导出原始记录','JSON')+recovery()+setting('import','从文件恢复','选择');return}
  main.className=['home','cal','collection','preferences','park'][tab]
  const tabs=[
@@ -245,6 +246,7 @@ function render(){
  if(!tab||tab===4){
   const counts=plantCounts(),coins=wallet(db,counts.reduce((a,b)=>a+b,0))
   main.innerHTML=garden(counts[db.plant],coins,tab===4)+(tab===4?park(counts,coins):dayPanel())
+  if(tab===0){const swipe=main.querySelector('.swipe');if(swipe)swipe.scrollTop=scroll}
   if(tab===4)mountAtlas(counts,coins)
   mountCompanion(main.querySelector('.scene'),db.pet)
  }
@@ -258,7 +260,7 @@ function preferences(){
  '<h2>数据与备份</h2><section>'+setting('export','导出全部数据','JSON')+setting('import','导入备份','选择文件')+recovery()+
  '</section><p>仅存本机。备份含习惯、打卡、花园、金币和设置。</p>'+
  '<h2>关于应用</h2><section>'+sw('auto','启动时自动检查更新')+
- setting('update','检查更新','v1.6.9')+setting('site','开源项目','GitHub')+'</section>'
+ setting('update','检查更新','v1.6.10')+setting('site','开源项目','GitHub')+'</section>'
 }
 function setting(a,t,v){return button(a,t+'<b>'+v+'</b>','setting')}
 function calendar(){

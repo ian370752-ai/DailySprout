@@ -288,3 +288,13 @@ dialog form small{font-size:13px;line-height:1.5}
 .home .restToday{flex:none;min-height:40px;padding:7px 10px;border-radius:20px;font-size:14px;color:#785937;background:#f8ebd8}
 .resting .detail small{color:#74634d}
 @media(max-width:360px){.home article,.habitTop{gap:6px}.home .restToday{padding-inline:7px;font-size:13px}}
+
+/* 首页上半部分（花园卡片）固定，仅下半部分滚动 */
+body:has(main.home){overflow:hidden}
+main.home{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:0;overflow:hidden}
+main.home>.brand,main.home>.plot,main.home>[data-a=park].setting{flex:none;margin:12px 18px 0}
+main.home>.swipe{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding:0 18px 108px}
+@media(max-width:365px){
+ main.home>.brand,main.home>.plot,main.home>[data-a=park].setting{margin:8px 11px 0}
+ main.home>.swipe{padding:0 11px 98px}
+}
