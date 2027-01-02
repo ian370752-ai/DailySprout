@@ -86,6 +86,23 @@ git diff --check
 
 逐条检查退出码，失败先处理再继续。`test.cjs` 用无界面 Edge 测手机宽度、排期、打卡、备份、花园、弹窗及模拟原生桥。需要截图时将 `SHOTS` 指向已存在的仓库外目录，跑完后清除该环境变量。使用虚构数据。视觉修改至少看 320 和 390 像素宽，确认按钮能点、无横向溢出和底栏遮挡。
 
+### WorkBuddy 和 Codex 接手构建
+
+新会话可能没有继承上次构建进程的环境变量。遇到 `Missing SPROUT_PASS / SPROUT_KEY` 或找不到 Java、Android SDK 时，先检查本机已有工具与授权范围，避免重复安装或生成新密钥。下面的 PowerShell 命令只显示配置状态和本机说明文件路径。
+
+```powershell
+foreach ($name in 'JAVA_HOME','ANDROID_HOME','SPROUT_KEY','SPROUT_PASS') {
+    [pscustomobject]@{Name=$name; Configured=[bool][Environment]::GetEnvironmentVariable($name)}
+}
+if (Test-Path -LiteralPath '../DailySprout.local.md') { (Resolve-Path '../DailySprout.local.md').Path }
+Get-ChildItem -Path "$HOME/Documents/Codex/*/*/work/DailySprout.local.md" -File -ErrorAction Continue |
+    Select-Object -ExpandProperty FullName -Unique
+```
+
+- 在维护者的 Windows 电脑上，按上面的路径定位仓库外的 `DailySprout.local.md`。仅使用本人确认可信的本机说明。WorkBuddy 的源码目录和原构建目录可以不同，**从当前待发布提交运行构建**，不要拿旧目录里的 APK 代替。
+- 找不到说明时，区分目录不存在、当前工具无读取权限和在另一台机器运行。仅在已获授权的本机目录检查已有工具，WorkBuddy 的历史任务目录可能含 `.toolchain`。分别核对 `bin/javac.exe`、`platforms/android-34/android.jar` 和 `build-tools/34.0.0/apksigner.bat`。
+- 正式发布只在授权的构建会话中临时配置四个变量。不要打印密码、转发私钥、永久保存密码环境变量或提交本机说明。缺少正式签名时可继续测试和整理发布说明，待原签名验证通过后再公开 Release。第 8 节列出了验签和发布步骤。
+
 ### APK 构建
 
 环境为 Windows、PowerShell 7、JDK 17、Android SDK Platform 34、Build Tools 34.0.0，真机调试另需 Platform Tools。设置 `JAVA_HOME`、`ANDROID_HOME`。`SPROUT_KEY` 指向签名文件绝对路径，`SPROUT_PASS` 从安全凭据来源注入当前进程。正式签名只由持有人在受控环境使用。不要在命令行明文填写密码或将密钥放入仓库。开发者可用自己的测试密钥在隔离设备上验证。
