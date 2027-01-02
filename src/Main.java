@@ -97,8 +97,58 @@ public class Main extends Activity {
    js(startup?"permissionGuide('startup',true)":"permissionGuide('battery',true)");
   });
  }
- static String apkUrl(String tag){
+ static String validateTag(String tag){
   if(tag==null||!tag.matches("v[0-9]{1,5}([.][0-9]{1,5}){2}"))throw new IllegalArgumentException();
+  return tag;
+ }
+ static String releaseTag(String location){
+  String prefix=REPO+"/releases/tag/";
+  if(location==null||!location.startsWith(prefix))throw new IllegalArgumentException();
+  return validateTag(location.substring(prefix.length()));
+ }
+ static String checkSource(boolean api)throws Exception{
+  String address=api?"https://api.github.com/repos/ian370752-ai/DailySprout/releases/latest":REPO+"/releases/latest";
+  HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();
+  try{
+   c.setConnectTimeout(6000);c.setReadTimeout(9000);c.setUseCaches(false);
+   c.setRequestProperty("User-Agent","DailySprout");
+   c.setInstanceFollowRedirects(false);
+   if(!api)c.setRequestMethod("HEAD");
+   int status=c.getResponseCode();
+   if(!api&&status>=300&&status<400)return releaseTag(c.getHeaderField("Location"));
+   if(api&&status==200)return validateTag(new JSONObject(read(c.getInputStream(),524288)).getString("tag_name"));
+   return status==429||status==403?"访问受限":"HTTP "+status;
+  }finally{c.disconnect();}
+ }
+ interface Source{String get(boolean api)throws Exception;}
+ static String checkVersion(String installed,Source source){
+  String[] local=installed.split("[.]");
+  String first="";
+  for(boolean api:new boolean[]{false,true}){
+   String error;
+   try{
+    String result=source.get(api);
+    if(result.startsWith("v")){
+     String[] remote=validateTag(result).substring(1).split("[.]");
+     for(int i=0;i<3;i++){
+      int diff=Integer.parseInt(remote[i])-Integer.parseInt(local[i]);
+      if(diff!=0)return diff>0?result:"";
+     }
+     return "";
+    }
+    error=result;
+   }catch(SocketTimeoutException e){error="连接超时";}
+    catch(UnknownHostException e){error="域名解析失败";}
+    catch(javax.net.ssl.SSLException e){error="安全连接失败";}
+    catch(IOException e){error="网络连接失败";}
+    catch(Exception e){error="版本信息异常";}
+   if(!api)first=error;
+   else return error.equals(first)?error:"发布页"+first+"，接口"+error;
+  }
+  return first;
+ }
+ static String apkUrl(String tag){
+  validateTag(tag);
   return REPO+"/releases/download/"+tag+"/DailySprout-"+tag+".apk";
  }
  public class Bridge{
@@ -168,20 +218,11 @@ public class Main extends Activity {
   }
   @JavascriptInterface public void check(boolean manual){
    new Thread(()->{
-    String result="error";
+    String result;
     try{
-     HttpURLConnection c=(HttpURLConnection)new URL("https://api.github.com/repos/ian370752-ai/DailySprout/releases/latest").openConnection();
-     c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setRequestProperty("User-Agent","DailySprout");
-     JSONObject r=new JSONObject(read(c.getInputStream(),524288));
-     String tag=r.getString("tag_name");
-     if(!tag.matches("v[0-9]{1,5}([.][0-9]{1,5}){2}"))throw new IOException();
-     String[] v=tag.substring(1).split("[.]"),local=getPackageManager().getPackageInfo(getPackageName(),0).versionName.split("[.]");
-     result="";
-     for(int i=0;i<3;i++){
-      int diff=Integer.parseInt(v[i])-Integer.parseInt(local[i]);
-      if(diff!=0){if(diff>0)result=tag;break;}
-     }
-    }catch(Exception ignored){}
+     String installed=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+     result=checkVersion(installed,Main::checkSource);
+    }catch(Exception e){result="无法读取本机版本";}
     js("updateResult("+JSONObject.quote(result)+","+manual+")");
    }).start();
   }

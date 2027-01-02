@@ -2,9 +2,15 @@
 
 每天做一件小事，给花园浇一次水。一个无需注册、记录保存在手机上的 Android 习惯打卡应用。
 
-[下载 v1.6.7 安装包](https://github.com/ian370752-ai/DailySprout/releases/download/v1.6.7/DailySprout-v1.6.7.apk) · [所有版本](https://github.com/ian370752-ai/DailySprout/releases)
+[下载 v1.6.8 安装包](https://github.com/ian370752-ai/DailySprout/releases/download/v1.6.8/DailySprout-v1.6.8.apk) · [所有版本](https://github.com/ian370752-ai/DailySprout/releases)
 
 ![首页、计划编辑、习惯清单和花园图鉴的手机尺寸预览，使用演示数据](preview.png)
+
+## v1.6.8
+
+- 检查更新时先读取 GitHub 最新发布页的版本跳转，失败后自动改查 GitHub Releases API。只接受本仓库符合格式的版本号。
+- 启动检查与手动检查共用进行中的请求。手动检查两条路径都失败时，显示具体错误并提供重试。两个地址都需要手机能连接 GitHub。
+- 旧版无法检查更新时，可以直接下载本页 APK 覆盖安装，无需卸载。
 
 ## v1.6.7
 

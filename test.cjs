@@ -274,7 +274,7 @@ const {pathToFileURL}=require('node:url')
  await p.reload();assert(await p.evaluate(()=>broken&&localStorage.data==='{invalid'))
  await click('daily');await click('yes');assert(await p.evaluate(()=>!broken&&wallet(db)===5))
  await p.addInitScript(()=>{
-  window.Android={load:()=>localStorage.mock||'',save:s=>{localStorage.mock=s;return true},check:manual=>setTimeout(()=>updateResult(manual?'v1.6.8':'',manual),20),request:()=>window.requested=true,enabled:()=>true,upcoming:()=>"01-03 09:30 早晚刷牙",download:v=>window.downloaded=v,action:cmd=>window.actionTaken=cmd}
+  window.Android={load:()=>localStorage.mock||'',save:s=>{localStorage.mock=s;return true},check:manual=>setTimeout(()=>updateResult(manual?'v1.6.9':'',manual),20),request:()=>window.requested=true,enabled:()=>true,upcoming:()=>"01-03 09:30 早晚刷牙",download:v=>window.downloaded=v,action:cmd=>window.actionTaken=cmd}
  })
  await p.reload();await click('seed:1');await p.click('.full');await click('yes')
  assert(await p.evaluate(()=>db.notify&&window.requested))
@@ -299,10 +299,21 @@ const {pathToFileURL}=require('node:url')
  assert(await p.evaluate(()=>getComputedStyle(document.querySelector('.preferences h2')).fontWeight==='700'&&getComputedStyle(document.querySelector('.preferences .setting')).fontWeight==='400'))
  assert(await p.evaluate(()=>['h1','h2','.setting','.setting b','p','nav button'].every(q=>getComputedStyle(document.querySelector(q)).fontFamily.startsWith('KuaiLe'))))
  await click('export');assert.equal(await p.evaluate(()=>window.actionTaken),'export')
- await click('update');await p.waitForSelector('dialog[open] [data-a=yes]')
+ await p.evaluate(()=>{
+  const original=host.check
+  let calls=0
+  host.check=()=>calls++
+  checkUpdate(false);checkUpdate(true);checkUpdate(true)
+  if(calls!==1)throw Error('duplicate update request')
+  updateResult('连接超时',false)
+  host.check=original
+ })
+ assert.match(await p.textContent('dialog'),/连接超时/)
+ assert.equal(await p.textContent('dialog [data-a=yes]'),'重新检查')
+ await click('yes');await p.waitForSelector('dialog[open] [data-a=yes]')
  assert.equal(await p.textContent('dialog [data-a=yes]'),'立即下载')
  await click('close');assert.equal(await p.evaluate(()=>window.downloaded),undefined)
- await click('update');await click('yes');assert.equal(await p.evaluate(()=>window.downloaded),'v1.6.8')
+ await click('update');await click('yes');assert.equal(await p.evaluate(()=>window.downloaded),'v1.6.9')
  await p.reload();assert.equal(await p.evaluate(()=>db.items.length),1)
  await p.evaluate(async()=>{
   for(let id=3;id<=6;id++){
