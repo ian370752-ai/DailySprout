@@ -144,8 +144,17 @@ const {pathToFileURL}=require('node:url')
  await p.evaluate(()=>{db.items[0].start=today;save()})
  await click('tab:1');await shot('calendar')
  await click('tab:0');await p.waitForTimeout(1100);await shot('garden')
- await click('shop');assert(await p.evaluate(()=>tab===4&&!dlg.open&&document.querySelectorAll('.plants svg').length===3&&document.querySelectorAll('.pets img').length===4))
- await p.evaluate(()=>$('aside').className='');await shot('catalog');await click('buy:1')
+ await click('shop');assert(await p.evaluate(()=>tab===4&&!dlg.open&&$('#atlas').shadowRoot.querySelectorAll('.card').length===40&&document.querySelectorAll('.pets img').length===4))
+ await p.evaluate(()=>$('aside').className='');await shot('catalog');await click('atlas')
+ await p.fill('#atlas #search','紫藤');await p.locator('#atlas .card').scrollIntoViewIfNeeded();await shot('wisteria')
+ assert.equal(await p.locator('#atlas .card').count(),1)
+ await p.click('#atlas .thumb')
+ await p.waitForFunction(()=>document.getElementById('atlas').shadowRoot.querySelector('.stage-main img').src.endsWith('wisteria_s0.jpg'))
+ await p.fill('#atlas #search','')
+ await p.click('#atlas #viewBtn')
+ assert.equal(await p.locator('#atlas .matrix-row img').count(),160)
+ await p.click('#atlas #viewBtn')
+ await click('buy:1')
  assert.match(await p.textContent('aside'),/还差/)
  await click('tab:0')
  await p.reload()
@@ -243,7 +252,7 @@ const {pathToFileURL}=require('node:url')
  await p.reload();assert(await p.evaluate(()=>broken&&localStorage.data==='{invalid'))
  await click('daily');await click('yes');assert(await p.evaluate(()=>!broken&&wallet(db)===5))
  await p.addInitScript(()=>{
-  window.Android={load:()=>localStorage.mock||'',save:s=>{localStorage.mock=s;return true},check:manual=>setTimeout(()=>updateResult(manual?'v1.6.4':'',manual),20),request:()=>window.requested=true,enabled:()=>true,upcoming:()=>"01-03 09:30 早晚刷牙",download:v=>window.downloaded=v,action:cmd=>window.actionTaken=cmd}
+  window.Android={load:()=>localStorage.mock||'',save:s=>{localStorage.mock=s;return true},check:manual=>setTimeout(()=>updateResult(manual?'v1.6.5':'',manual),20),request:()=>window.requested=true,enabled:()=>true,upcoming:()=>"01-03 09:30 早晚刷牙",download:v=>window.downloaded=v,action:cmd=>window.actionTaken=cmd}
  })
  await p.reload();await click('seed:1');await p.click('.full');await click('yes')
  assert(await p.evaluate(()=>db.notify&&window.requested))
@@ -268,17 +277,19 @@ const {pathToFileURL}=require('node:url')
  assert(await p.evaluate(()=>getComputedStyle(document.querySelector('.preferences h2')).fontWeight==='700'&&getComputedStyle(document.querySelector('.preferences .setting')).fontWeight==='400'))
  assert(await p.evaluate(()=>['h1','h2','.setting','.setting b','p','nav button'].every(q=>getComputedStyle(document.querySelector(q)).fontFamily.startsWith('KuaiLe'))))
  await click('export');assert.equal(await p.evaluate(()=>window.actionTaken),'export')
- await click('update');await click('yes');assert.equal(await p.evaluate(()=>window.downloaded),'v1.6.4')
+ await click('update');await click('yes');assert.equal(await p.evaluate(()=>window.downloaded),'v1.6.5')
  await p.reload();assert.equal(await p.evaluate(()=>db.items.length),1)
  await p.evaluate(async()=>{
   for(let id=3;id<=6;id++){
    let img=new Image();img.src='pet'+id+'.png';await img.decode()
    if(img.naturalWidth<1000)throw Error('missing art')
   }
-  for(let i=0;i<3;i++){
-   for(let n of [0,1,3,6,10]){
+  for(let i of plantIDs){
+   for(let n of [0,1,3,7,14,21,30,44]){
     const container=document.createElement('div');container.innerHTML=meadow(3,i,n,false)
-    if(!container.querySelector('.scene'))throw Error('missing stage')
+    const stage=[1,3,7,14,21,30].filter(v=>v<=n).length
+    if(!container.querySelector('.scene [data-stage="'+stage+'"]'))throw Error('missing stage')
+    if(n&&!container.querySelector('.plantArt image'))throw Error('missing illustration')
    }
   }
  })

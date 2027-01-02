@@ -61,7 +61,7 @@ function effectiveField(h){
 }
 function moreFields(h){
  const opt=(v,label,selected)=>'<option value="'+v+'" '+(selected===v?'selected':'')+'>'+label+'</option>'
- return  '<label>每次目标<select name="measure">'+['','毫升','分钟','步','页','次','公里'].map(v=>opt(v,v||'直接打卡',h.measure)).join('')+'</select></label><label id="targetBox">目标数值<input name="target" type="number" min="1" max="1000000" value="'+(h.target||1)+'"></label><label>浇给哪一盆<select name="bind">'+opt('','当前植物',h.bind)+db.owned.filter(i=>i<3).map(i=>opt(i,shop[i],h.bind)).join('')+'</select></label>'
+ return  '<label>每次目标<select name="measure">'+['','毫升','分钟','步','页','次','公里'].map(v=>opt(v,v||'直接打卡',h.measure)).join('')+'</select></label><label id="targetBox">目标数值<input name="target" type="number" min="1" max="1000000" value="'+(h.target||1)+'"></label><label>浇给哪一盆<select name="bind">'+opt('','当前植物',h.bind)+db.owned.filter(isPlant).map(i=>opt(i,shop[i],h.bind)).join('')+'</select></label>'
 }
 function quantity(h,d,t){return h.measure?' · '+(h.amounts?.[d+'/'+t]||0)+'/'+h.target+h.measure:''}
 function measureEntry(h,r,key,complete){
@@ -106,7 +106,7 @@ function permissionGuide(key,unavailable=false){
 }
 function recovery(){return setting('beforeBackup','导入前恢复点','查看 ›')+setting('daily','每日自动备份','查看 ›')}
 function comparison(x){
- const brief=o=>o.items.length+' 个习惯 · '+totalTicks(o)+' 次打卡 · '+wallet(o)+' 金币 · '+o.owned.filter(i=>i>=3).length+' 位伙伴 · '+o.owned.filter(i=>i<3).length+' 种植物'
+ const brief=o=>o.items.length+' 个习惯 · '+totalTicks(o)+' 次打卡 · '+wallet(o)+' 金币 · '+o.owned.filter(isPet).length+' 位伙伴 · '+o.owned.filter(isPlant).length+' 种植物'
  return '本机　'+(broken?'数据异常':brief(db))+'<br>导入　'+brief(x)+'<br><br>确认后替换全部数据，并保留导入前的恢复点。'
 }
 function syncDevice(){

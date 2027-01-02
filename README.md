@@ -2,9 +2,14 @@
 
 每天做一件小事，给花园浇一次水。一个无需注册、记录保存在手机上的 Android 习惯打卡应用。
 
-[下载 v1.6.3 安装包](https://github.com/ian370752-ai/DailySprout/releases/download/v1.6.3/DailySprout-v1.6.3.apk) · [所有版本](https://github.com/ian370752-ai/DailySprout/releases)
+[下载 v1.6.4 安装包](https://github.com/ian370752-ai/DailySprout/releases/download/v1.6.4/DailySprout-v1.6.4.apk) · [所有版本](https://github.com/ian370752-ai/DailySprout/releases)
 
 ![首页、计划编辑、习惯清单和花园图鉴的手机尺寸预览，使用演示数据](preview.png)
+
+## v1.6.4
+
+- 在「我的花园 → 草木图鉴」查看 40 种植物的 160 幅原画。支持按卷、分类和关键词筛选，点缩略图查看萌芽、生长、开花和成熟，也可以播放生长演示或切换到生长矩阵。
+- 卡片下方可以解锁和种植。新增 37 种植物，价格从小麦的 40 金币到紫藤、牡丹的 600 金币。原有植物、伙伴价格与浇水进度保持不变。含新植物的备份请使用 1.6.4 或更高版本恢复。
 
 ## v1.6.3
 

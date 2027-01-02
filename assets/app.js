@@ -66,7 +66,7 @@ function validate(x){
  !arr(h.days,7)||!arr(h.dates,31)||!num(h.gap,365)||!['abs','rel','back'].includes(h.mode)||
  !num(h.nth,6)||!num(h.dow,7)||!['week','month'].includes(h.unit)||!num(h.goal,h.unit==='week'?7:31)||h.measure!=null&&(!['','毫升','分钟','步','页','次','公里'].includes(h.measure)||!num(h.target,1000000)))throw Error()}
  validRule(h)
- if(h.bind!=null&&(!x.owned.includes(h.bind)||![0,1,2].includes(h.bind)))throw Error()
+ if(h.bind!=null&&(!x.owned.includes(h.bind)||!isPlant(h.bind)))throw Error()
  if(h.breaks!==undefined&&(!Array.isArray(h.breaks)||!h.breaks.every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(validDate)&&pair[0]<=pair[1])))throw Error()
  if(h.amounts!==undefined){
   if(!h.amounts||typeof h.amounts!=='object'||Array.isArray(h.amounts))throw Error()
@@ -196,6 +196,7 @@ function collection(){
  }).join('')||'<section class="empty">从「＋ 添加」开始吧</section>')
 }
 function render(){
+ cleanupAtlas();cleanupAtlas=()=>{}
  if(broken){$('nav').innerHTML='';main.innerHTML='<h1>找回小花园</h1><p>记录校验失败，已停止写入。请先导出原始数据。</p>'+setting('export','导出原始记录','JSON')+recovery()+setting('import','从文件恢复','选择');return}
  main.className=['home','cal','collection','preferences','park'][tab]
  const tabs=[
@@ -209,6 +210,7 @@ function render(){
  $('nav .active').setAttribute('aria-current','page')
  if(!tab||tab===4){
   main.innerHTML=tab===4?park():garden()+dayPanel()
+  if(tab===4)mountAtlas()
   mountCompanion(main.querySelector('.scene'),db.pet)
  }
  if(tab===1)calendar()
@@ -221,7 +223,7 @@ function preferences(){
  '<h2>数据与备份</h2><section>'+setting('export','导出全部数据','JSON')+setting('import','导入备份','选择文件')+recovery()+
  '</section><p>仅存本机。备份含习惯、打卡、花园、金币和设置。</p>'+
  '<h2>关于应用</h2><section>'+sw('auto','启动时自动检查更新')+
- setting('update','检查更新','v1.6.3')+setting('site','开源项目','GitHub')+'</section>'
+ setting('update','检查更新','v1.6.4')+setting('site','开源项目','GitHub')+'</section>'
 }
 function setting(a,t,v){return button(a,t+'<b>'+v+'</b>','setting')}
 function calendar(){
@@ -433,6 +435,7 @@ document.addEventListener('click',ev=>{
  let a=ev.target.closest('[data-a]');if(!a)return
  let [cmd,id,s,index]=a.dataset.a.split(':'),h=get(id)
  switch(cmd){
+ case 'atlas':$('#atlas').scrollIntoView();return
  case 'shop':tab=4;render();$('#catalog').scrollIntoView({block:'start'});return
  case 'buy':return buy(+id)
  case 'before':return shiftDay(-1)
