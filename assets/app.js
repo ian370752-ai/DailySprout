@@ -97,9 +97,9 @@ function validate(x){
 }
 function period(h,s){return h.unit==='week'?add(s,-day(s)):s.slice(0,8)+'01'}
 function count(h,s){let p=period(h,s);return h.log.filter(t=>t>=p&&t<=s).length}
-function due(h,s){
+function due(h,s,ignorePause=false){
  h=at(h,s)
- if(deferred(h,s)||paused(h,s)||s<h.start||h.stop&&s>=h.stop)return false
+ if(deferred(h,s)||(!ignorePause&&paused(h,s))||s<h.start||h.stop&&s>=h.stop)return false
  let n=+s.slice(-2)
  switch(h.kind){
  case 0:return true
@@ -138,6 +138,7 @@ const list=s=>db.items.filter(h=>due(h,s)).sort((a,b)=>nextSlot(a,s).localeCompa
 function row(h,s){
  h=at(h,s)
  const done=h.log.includes(s),flex=h.kind===4,full=flex&&!done&&h.log.filter(t=>period(h,t)===period(h,s)).length>=h.goal
+ const rest=tab===0&&s===today&&!done&&!full?button('restToday:'+h.id,'今日暂停','restToday'):''
  let slots=times(h,s)
  if(slots.length>1){
   const marks=h.water[s]||[],n=marks.filter(x=>x!=null).length
@@ -145,10 +146,10 @@ function row(h,s){
    let hit=marks[i]!=null,caption=(hit?'✓ ':'')+t+quantity(h,s,t)
    return s>today||full&&!hit?'<small>'+caption+'</small>':button('tick:'+h.id+':'+s+':'+i,caption+(hit?'':' 打卡'),hit?'hit':'')
   }).join('')
-  return '<article class="multi">'+button('info:'+h.id,'<i>'+h.icon+'</i><span><strong>'+safe(h.name)+'</strong><small>'+label(h)+' · 坚持 '+h.log.length+' 天</small></span><b>'+(full?'本期达标':n+'/'+slots.length+' 次')+'</b>','detail')+'<div class="slots">'+buttons+'</div></article>'
+  return '<article class="multi"><div class="habitTop">'+button('info:'+h.id,'<i>'+h.icon+'</i><span><strong>'+safe(h.name)+'</strong><small>'+label(h)+' · 坚持 '+h.log.length+' 天</small></span><b>'+(full?'本期达标':n+'/'+slots.length+' 次')+'</b>','detail')+rest+'</div><div class="slots">'+buttons+'</div></article>'
  }
  let status=!done&&h.measure?'记录':done?'✓ 已完成':s>today?'待安排':flex?(s<today&&missed(h,s)?'未达标':'可打卡'):s===today?'打卡':'未完成'
- return '<article class="'+(done?'finished':'')+'">'+button('info:'+h.id,'<i>'+h.icon+'</i><span><strong>'+safe(h.name)+'</strong><small>'+slots[0]+quantity(h,s,slots[0])+' · '+label(h)+(flex?' · '+count(h,s)+'/'+h.goal:'')+'</small><small>已坚持 '+h.log.length+' 天</small></span>','detail')+ (full?'<small>本期已达标</small>':s<=today?button('tick:'+h.id+':'+s,status,'tick'):'<small>未到期</small>')+'</article>'
+ return '<article class="'+(done?'finished':'')+'">'+button('info:'+h.id,'<i>'+h.icon+'</i><span><strong>'+safe(h.name)+'</strong><small>'+slots[0]+quantity(h,s,slots[0])+' · '+label(h)+(flex?' · '+count(h,s)+'/'+h.goal:'')+'</small><small>已坚持 '+h.log.length+' 天</small></span>','detail')+ (full?'<small>本期已达标</small>':s<=today?button('tick:'+h.id+':'+s,status,'tick'):'<small>未到期</small>')+rest+'</article>'
 }
 function shiftDay(delta){
  let next=add(shown,delta)
@@ -167,12 +168,30 @@ function templates(){
   return button('seed:'+i,'<span>'+icon+'</span>'+name+'<small>'+cycle+' · '+slots.length+' 次</small>')
  }).join('')+'</div>'
 }
+function restToday(h,restore){
+ if(shown!==today||iso(new Date())!==today)return refresh()
+ if(!h||h.removed||h.stop||h.log.includes(today))return
+ if(restore){
+  h.breaks=(h.breaks||[]).filter(([a,b])=>a!==today||b!==today)
+ }else{
+  if(!due(h,today))return
+  ;(h.breaks??=[]).unshift([today,today])
+ }
+ if(save())toast(restore?'今日已恢复':'今日已暂停，不计漏打，不打断连续记录')
+}
+function restingRows(s){
+ return db.items.filter(h=>!h.removed&&!h.stop&&h.breaks?.some(([a,b])=>a===s&&b===s)&&due(h,s,true)).map(h=>{
+  const n=marksOf(h,s).filter(v=>v!=null).length
+  return '<article class="resting">'+button('info:'+h.id,'<i>'+h.icon+'</i><span><strong>'+safe(h.name)+'</strong><small>今日已暂停'+(n?' · 已打卡 '+n+' 次':'')+'</small></span>','detail')+button('resumeToday:'+h.id,'恢复','restToday')+'</article>'
+ }).join('')
+}
 function dayPanel(){
  let items=list(shown).filter(h=>!h.removed||shown<today),n=items.filter(h=>h.log.includes(shown)).length
+ const resting=shown===today?restingRows(shown):''
  let empty=db.items.some(h=>!h.removed&&!h.stop)?'这天没有安排，休息一下吧':'<p>选择一个习惯，或点右上角自行添加</p>'+templates()
  return '<div class="swipe"><header class="datebar">'+button('before','‹ <span>前一天</span>')+button('pick',dayTitle(shown))+button('after','<span>后一天</span> ›')+'</header>'+
  '<header class="pin"><b>'+(shown===today?'今日习惯':'当日习惯')+' <em>'+n+' / '+items.length+'</em></b>'+(shown!==today?button('reset','回今天'):'')+button('new','＋ 添加','green')+'</header>'+
- (agenda(items,shown)||'<section class="empty">'+empty+'</section>')+'</div>'
+ (agenda(items,shown)||(resting?'':'<section class="empty">'+empty+'</section>'))+resting+'</div>'
 }
 let touch
 main.addEventListener('touchstart',e=>{touch=!tab&&!dlg.open&&e.touches.length===1?e.touches[0]:null},{passive:true})
@@ -239,7 +258,7 @@ function preferences(){
  '<h2>数据与备份</h2><section>'+setting('export','导出全部数据','JSON')+setting('import','导入备份','选择文件')+recovery()+
  '</section><p>仅存本机。备份含习惯、打卡、花园、金币和设置。</p>'+
  '<h2>关于应用</h2><section>'+sw('auto','启动时自动检查更新')+
- setting('update',checking?'正在检查更新…':'检查更新','v1.6.8')+setting('site','开源项目','GitHub')+'</section>'
+ setting('update','检查更新','v1.6.9')+setting('site','开源项目','GitHub')+'</section>'
 }
 function setting(a,t,v){return button(a,t+'<b>'+v+'</b>','setting')}
 function calendar(){
@@ -258,7 +277,7 @@ let backdrop=false
 dlg.addEventListener('pointerdown',e=>{backdrop=outside(e)})
 dlg.addEventListener('click',e=>{if(backdrop&&outside(e))dlg.close();backdrop=false})
 function popup(html){dlg.innerHTML=html; if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
-function confirmBox(title,msg,fn,action='确认'){popup('<h2>'+title+'</h2><p>'+msg+'</p><footer>'+button('close','取消')+button('yes',action,'green')+'</footer>');$('[data-a=yes]').onclick=()=>{dlg.close();fn()}}
+function confirmBox(title,msg,fn){popup('<h2>'+title+'</h2><p>'+msg+'</p><footer>'+button('close','取消')+button('yes','确认','green')+'</footer>');$('[data-a=yes]').onclick=()=>{dlg.close();fn()}}
 function info(h,month,all=false){
  let stats=performanceOf(h),missing=stats.miss,flex=at(h,today).kind===4
  let first=month||((h.stop&&h.stop<=today?add(h.stop,-1):h.start>today?h.start:today).slice(0,8)+'01')
@@ -440,30 +459,10 @@ function restore(str){
  confirmBox('替换本机全部记录？',comparison(x),()=>{if(save(x,true)){document.querySelector('.undo')?.remove();toast('已恢复全部数据');if(x.notify)host?.request()}})
  }catch{toast('备份无效，未更改本机记录')}
 }
-let checking=false,manualCheck=false
-function checkUpdate(manual){
- if(!host)return toast('请在安卓应用内检查更新')
- manualCheck=manualCheck||manual
- if(checking)return
- checking=true
- const row=$('[data-a="update"]')
- if(row)row.firstChild.textContent='正在检查更新…'
- host.check(manual)
-}
 function updateResult(version,manual){
- manual=manual||manualCheck
- checking=manualCheck=false
- const row=$('[data-a="update"]')
- if(row)row.firstChild.textContent='检查更新'
- if(version&&!/^v\d+\.\d+\.\d+$/.test(version)){
-  if(manual){
-   if(tab===3&&!dlg.open)confirmBox('暂时无法检查更新',safe(version)+'。请检查网络或切换网络后重试。',()=>checkUpdate(true),'重新检查')
-   else toast('更新检查未完成 · '+version)
-  }
-  return
- }
+ if(version==='error'){if(manual)toast('检查失败，请稍后重试');return}
  if(!version){if(manual)toast('已是最新版本');return}
- if(!dlg.open)confirmBox('发现新版 '+safe(version),'将使用系统下载管理器下载 APK。完成后点下载通知，按系统提示安装。',()=>host.download(version),'立即下载')
+ if(!dlg.open)confirmBox('发现新版 '+safe(version),'前往 GitHub 下载 APK，下载后打开文件确认安装。',()=>host.download(version))
 }
 function back(){if(dlg.open)dlg.close();else if(tab){tab=0;render()}else return false;return true}
 document.addEventListener('click',ev=>{
@@ -487,13 +486,15 @@ document.addEventListener('click',ev=>{
  case 'info':return info(h)
  case 'remove':return removeHabit(h)
  case 'archive':return confirmBox('归档这个习惯？','保留已有打卡，停止后续提醒。',()=>{h.stop=h.start>today?h.start:h.water[today]!=null?add(today,1):today;save()})
+ case 'restToday':return restToday(h,false)
+ case 'resumeToday':return restToday(h,true)
  case 'tick':return toggle(h,s,Number(index||0))
  case 'day':selected=id;break
  case 'now':selected=today;break
  case 'prev':case 'next':{let d=date(selected);d.setMonth(d.getMonth()+(cmd==='next'?1:-1),1);if(validDate(iso(d)))selected=iso(d);break}
  case 'notify':case 'auto':db[cmd]=!db[cmd];if(save()&&cmd==='notify'&&db.notify)host?.request();return
  case 'permission':case 'site':case 'import':case 'export':return host?.action(cmd)
- case 'update':return checkUpdate(true)
+ case 'update':toast('正在检查更新…');return host?.check(true)
  default:return extra(cmd,id,s,h)
  }
  render()
@@ -501,5 +502,5 @@ document.addEventListener('click',ev=>{
 function refresh(){syncDevice();let now=iso(new Date());if(now!==today){dlg.close();if(shown===today)shown=now;if(selected===today)selected=now;today=now;render()}else if(tab===3)render()}
 setInterval(refresh,30000);document.addEventListener('visibilitychange',refresh)
 document.addEventListener("error",retryPlant,true)
-render();syncDevice();if(!broken&&db.auto&&host)checkUpdate(false)
+render();syncDevice();if(!broken&&db.auto)host?.check(false)
 

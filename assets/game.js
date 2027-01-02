@@ -24,7 +24,9 @@ function checkGarden(x){
   if(!h.water||typeof h.water!=='object'||Array.isArray(h.water)||!h.log.every(s=>h.water[s]!=null))throw Error()
   let complete=new Set(h.log)
   for(let [s,value] of Object.entries(h.water)){
-   if(!validDate(s)||!due(h,s))throw Error()
+   // A one-day pause may follow a completed slot, but never a completed day.
+   const partialRest=!complete.has(s)&&h.breaks?.some(([a,b])=>a===s&&b===s)
+   if(!validDate(s)||!due(h,s,partialRest))throw Error()
    const n=times(h,s).length,marks=n===1?[value]:value
    if(!Array.isArray(marks)||marks.length!==n||!marks.some(v=>v!=null)||!marks.every(v=>v===null||x.owned.includes(v)&&isPlant(v))||complete.has(s)!==marks.every(v=>v!=null))throw Error()
   }

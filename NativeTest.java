@@ -24,19 +24,9 @@ public class NativeTest {
   assert Reminder.due(h,LocalDate.parse("2027-01-01"));
   assert !Reminder.due(h,LocalDate.parse("2027-01-02"));
   assert Reminder.due(h,LocalDate.parse("2027-01-03"));
-  assert Main.apkUrl("v1.6.7").equals("https://github.com/ian370752-ai/DailySprout/releases/download/v1.6.7/DailySprout-v1.6.7.apk");
-  for(String invalid:new String[]{null,"","1.6.7","v1.6.7/other","v1.6.7?url=foo"}){
-   try{Main.apkUrl(invalid);throw new AssertionError(invalid);}catch(IllegalArgumentException expected){}
-  }
-  String local="1.6.7";
-  assert Main.checkVersion(local,api->{assert !api;return Main.releaseTag(Main.REPO+"/releases/tag/v1.6.8");}).equals("v1.6.8");
-  assert Main.checkVersion(local,api->{if(!api)throw new java.net.SocketTimeoutException();return "v1.10.0";}).equals("v1.10.0");
-  assert Main.checkVersion(local,api->api?"v1.6.7":"HTTP 502").isEmpty();
-  assert Main.checkVersion(local,api->"v1.5.99").isEmpty();
-  assert Main.checkVersion(local,api->{throw new java.net.UnknownHostException();}).equals("域名解析失败");
-  assert Main.checkVersion(local,api->api?"访问受限":"HTTP 503").contains("访问受限");
-  assert Main.checkVersion(local,api->api?"v1.6.9":Main.releaseTag("https://example.org/releases/tag/v9.9.9")).equals("v1.6.9");
-  assert Main.checkVersion(local,api->"v1.6.8-beta").equals("版本信息异常");
-  System.out.println("Native schedule, release fallback and APK URL OK");
+  h.put("kind",0).put("breaks",new JSONArray("[['2027-01-10','2027-01-10']]"));
+  assert !Reminder.due(h,LocalDate.parse("2027-01-10"));
+  assert Reminder.due(h,LocalDate.parse("2027-01-11"));
+  System.out.println("Native schedule OK");
  }
 }

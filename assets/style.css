@@ -283,3 +283,8 @@ dialog form small{font-size:13px;line-height:1.5}
 
 .brand .fold svg{display:inline-block;vertical-align:middle;margin:0 0 0 2px;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 @media(max-width:355px){.brand{gap:4px}.brand .coins{font-size:13px}.brand .coins span{font-size:15px}}
+
+.habitTop{display:flex;gap:10px;align-items:center}
+.home .restToday{flex:none;min-height:40px;padding:7px 10px;border-radius:20px;font-size:14px;color:#785937;background:#f8ebd8}
+.resting .detail small{color:#74634d}
+@media(max-width:360px){.home article,.habitTop{gap:6px}.home .restToday{padding-inline:7px;font-size:13px}}
