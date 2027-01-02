@@ -98,6 +98,14 @@ public class Main extends Activity {
   });
  }
  public class Bridge{
+  @JavascriptInterface public String plantImage(String name){
+   if(name==null||!name.matches("plant_[a-z]{1,24}_s[0-3][.]jpg"))return "";
+   try(InputStream in=getAssets().open(name);ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
+    byte[] buf=new byte[8192];
+    for(int n;(n=in.read(buf))!=-1;)bytes.write(buf,0,n);
+    return "data:image/jpeg;base64,"+android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP);
+   }catch(IOException e){return "";}
+  }
   final SharedPreferences prefs=Reminder.data(Main.this);
   @JavascriptInterface public String load(){
    synchronized(Reminder.class){

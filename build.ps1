@@ -22,9 +22,9 @@ try {
  CheckBuild
  zipalign -f 4 base.apk aligned.apk
  CheckBuild
- apksigner sign --ks $env:SPROUT_KEY --ks-pass env:SPROUT_PASS --out DailySprout-v1.6.4.apk aligned.apk
+ apksigner sign --ks $env:SPROUT_KEY --ks-pass env:SPROUT_PASS --out DailySprout-v1.6.5.apk aligned.apk
  CheckBuild
- apksigner verify --verbose --print-certs DailySprout-v1.6.4.apk
+ apksigner verify --verbose --print-certs DailySprout-v1.6.5.apk
  CheckBuild
 } finally {Pop-Location}
 

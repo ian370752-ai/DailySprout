@@ -186,13 +186,10 @@ function collection(){
  const total=db.items.flatMap(h=>h.log)
  return '<header class="pin"><h1>习惯清单</h1>'+button('new','＋ 添加','green')+'</header><section class="stats"><div><small>累计坚持</small><b>'+new Set(total).size+'</b> 天</div><div><small>累计打卡</small><b>'+totalTicks(db)+'</b> 次</div></section><h2>我的习惯</h2>'+
  (db.items.filter(h=>!h.removed).sort((a,b)=>Number(!!a.stop)-Number(!!b.stop)||latest(a)[0].localeCompare(latest(b)[0])).map(h=>{
- const start=h.plans?.find(p=>p.skipFrom<=today&&p.from>today)?.from||h.start
- const dayOf=start>today?start:today
  const actions=h.stop?button('remove:'+h.id,'删除','danger'):
   button('edit:'+h.id,'编辑')+'<details><summary>更多</summary><div>'+button('pause:'+h.id,h.breaks?.some(b=>b[1]>=today)?'恢复':'暂停')+button('archive:'+h.id,'归档')+button('remove:'+h.id,'删除','danger')+'</div></details>'
- const misses=gaps(h).length
- h=at(h,dayOf)
- return '<article class="manage">'+button('info:'+h.id,'<i>'+h.icon+'</i><span><strong>'+safe(h.name)+'</strong><small>'+(h.stop?'已归档 · ':start>today?start+' 起 · ':paused(h,today)?'暂停中 · ':'')+(times(h,dayOf).length>1?label(h)+' · '+times(h,dayOf).length+' 次':times(h,dayOf)[0]+' · '+label(h))+'</small></span><span class="numbers">'+h.log.length+' 天 ›<small>'+(h.kind===4?'未达标 '+misses+' 期':'漏打 '+misses+' 天')+'</small></span>','detail')+'<div class="quick">'+actions+'</div></article>'
+ const status=h.stop?'已归档':paused(h,today)?'暂停中':h.log.length+' 天'
+ return '<article class="manage">'+button('info:'+h.id,'<i>'+h.icon+'</i><strong>'+safe(h.name)+'</strong><span class="numbers">'+status+'</span>','detail')+'<div class="quick">'+actions+'</div></article>'
  }).join('')||'<section class="empty">从「＋ 添加」开始吧</section>')
 }
 function render(){
@@ -223,7 +220,7 @@ function preferences(){
  '<h2>数据与备份</h2><section>'+setting('export','导出全部数据','JSON')+setting('import','导入备份','选择文件')+recovery()+
  '</section><p>仅存本机。备份含习惯、打卡、花园、金币和设置。</p>'+
  '<h2>关于应用</h2><section>'+sw('auto','启动时自动检查更新')+
- setting('update','检查更新','v1.6.4')+setting('site','开源项目','GitHub')+'</section>'
+ setting('update','检查更新','v1.6.5')+setting('site','开源项目','GitHub')+'</section>'
 }
 function setting(a,t,v){return button(a,t+'<b>'+v+'</b>','setting')}
 function calendar(){
@@ -465,5 +462,6 @@ document.addEventListener('click',ev=>{
 })
 function refresh(){syncDevice();let now=iso(new Date());if(now!==today){dlg.close();if(shown===today)shown=now;if(selected===today)selected=now;today=now;render()}else if(tab===3)render()}
 setInterval(refresh,30000);document.addEventListener('visibilitychange',refresh)
+document.addEventListener("error",retryPlant,true)
 render();syncDevice();if(!broken&&db.auto)host?.check(false)
 
