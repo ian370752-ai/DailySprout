@@ -7,7 +7,7 @@ function agenda(items,d){
  return '<div class="meter"><b style="--p:'+n/total*100+'%">'+Math.round(n/total*100)+'%</b><span>已完成 '+done.length+'/'+items.length+' 项 · '+n+'/'+total+' 次<small>'+(pending.length?'下一项　'+nextSlot(pending[0],d)+' '+safe(pending[0].name):'都完成啦，好好休息吧')+'</small></span></div>'+rows(pending)+(done.length?'<details class="finishedList" '+(!pending.length||d!==today?'open':'')+'><summary>已完成 '+done.length+' 项</summary>'+rows(done)+'</details>':'')
 }
 function performanceOf(h){
- let miss=[],run=0,best=0,late=new Map(),done=new Set(h.log),points=[],since=add(today,-29)
+ let monthMiss=0,miss=[],run=0,best=0,late=new Map(),done=new Set(h.log),points=[],since=add(today,-29)
  for(let d=h.start;d<=today&&(!h.stop||d<h.stop);d=add(d,1)){
   const a=at(h,d),quota=a.kind===4
   if(paused(h,d))continue
@@ -18,19 +18,28 @@ function performanceOf(h){
   if(!hit&&d===today)continue
   if(!hit){
    miss.push(d)
+   if(d.slice(0,7)===today.slice(0,7))monthMiss+=quota?a.goal-count(a,d):times(h,d).length-marksOf(h,d).filter(v=>v!=null).length
    if(!quota&&d>=since)times(h,d).forEach((t,i)=>{if(marksOf(h,d)[i]==null)late.set(t,(late.get(t)||0)+1)})
   }
   run=hit?run+1:0;best=Math.max(run,best)
   if(d>=since)points.push([d,hit])
  }
  function rate(n){let a=points.filter(([d])=>d>=add(today,1-n));return a.length?Math.round(100*a.filter(p=>p[1]).length/a.length)+'%':'—'}
- return {miss:miss.reverse(),run,best,late:[...late].sort((a,b)=>b[1]-a[1])[0]?.[0]||'—',week:rate(7),month:rate(30)}
+ return {monthMiss,miss:miss.reverse(),run,best,late:[...late].sort((a,b)=>b[1]-a[1])[0]?.[0]||'—',week:rate(7),month:rate(30)}
 }
-function report(h,r){
- const until=h.breaks?.find(b=>b[1]>=today)
- return '<div class="facts">'+['连续 '+r.run+(at(h,today).kind===4?' 期':' 天'),'最长 '+r.best,'打卡 '+waters(h).length+' 次','7 日 '+r.week,'30 日 '+r.month,'易漏 '+r.late,'本月漏打 '+r.miss.filter(d=>d.slice(0,7)===today.slice(0,7)).length].map(t=>'<span>'+t+'</span>').join('')+'</div>'+
- (h.stop?'':setting('pause:'+h.id,until?'暂停计划 · '+until[0]:'暂停习惯',until?'恢复 ›':'休息一下 ›'))+
- (h.plans||[]).filter(p=>p.from>today).map(p=>'<small>'+p.from+' 起 · '+label(at(h,p.from))+' '+p.times.join(' / ')+'</small>').join('')
+function report(h,r,open){
+ const until=h.breaks?.find(b=>b[1]>=today),unit=at(h,today).kind===4?'期':'天'
+ const ticks=n=>Object.keys(h.water).filter(d=>d>=add(today,1-n)&&d<=today).reduce((sum,d)=>sum+marksOf(h,d).filter(v=>v!=null).length,0)
+ const metric=(name,value,u='次')=>'<div><strong>'+value+'<small> '+u+'</small></strong><span>'+name+'</span></div>'
+ const actions=h.removed?'<small>已移出清单</small>':'<div class="habitActions">'+
+ (h.stop?'<small>已归档</small>':button('edit:'+h.id,'编辑','green')+button('archive:'+h.id,'归档'))+
+ button('remove:'+h.id,'删除','danger')+(h.stop?'':button('pause:'+h.id,until?'恢复':'暂停'))+'</div>'
+ return actions+'<small>'+h.start+' 开始 · '+label(at(h,today))+' · '+times(h,today).join(' / ')+'</small>'+
+ (until&&!h.stop?'<small>'+until[0]+' 起暂停'+(until[1]==='2099-12-31'?'，手动恢复':'至 '+until[1])+'</small>':'')+
+ (h.plans||[]).filter(p=>p.from>today).map(p=>'<small>'+p.from+' 起 · '+label(at(h,p.from))+' '+p.times.join(' / ')+'</small>').join('')+
+ '<section class="metrics"><div class="counts">'+metric('当前连续',r.run,unit)+metric('最长连续',r.best,unit)+metric('累计打卡',waters(h).length)+'</div>'+
+ '<details class="moreStats" '+(open?'open':'')+'><summary>近 7 天、30 天与本月漏打</summary><div class="counts">'+metric('近 7 天打卡',ticks(7))+metric('近 30 天打卡',ticks(30))+metric('本月漏打',r.monthMiss)+'</div>'+
+ '<small>累计坚持 '+h.log.length+' 天 · 易漏时段 '+r.late+'</small><small>完成率　近 7 天 '+r.week+' · 近 30 天 '+r.month+'</small></details></section>'
 }
 function pause(h){
  const next=h.breaks?.find(b=>b[1]>=today)
@@ -66,7 +75,7 @@ function optionsPanel(sw){
  return setting('battery','电池优化','去设置')+setting('startup','自启动','查看指引')+
  sw('sound','提醒音效')+sw('buzz','提醒振动')+setting('delay','稍后提醒',(db.delay||10)+' 分钟 ›')+
  setting('permission','下次提醒',safe(next))+setting('test','发送测试通知','立即测试')+setting('laterTest','后台提醒测试','1 分钟后')+
- '</section><h2>打卡反馈</h2><section>'+setting('motion','浇水动画',({on:'始终播放',off:'静态反馈'})[db.motion]||'跟随系统')+sw('haptic','打卡轻振动')+sw('effects','水滴音效')+setting('preview','浇水预览','不计奖励 ›')
+ '</section><h2>打卡反馈</h2><section>'+setting('motion','浇水动画',({auto:quiet.matches?'跟随系统 · 静态':'跟随系统',off:'静态反馈'})[db.motion]||'打卡时播放')+sw('haptic','打卡轻振动')+sw('effects','水滴音效')+setting('preview','浇水预览','不计奖励 ›')
 }
 function recovery(){return setting('beforeBackup','导入前恢复点','查看 ›')+setting('daily','每日自动备份','查看 ›')}
 function comparison(x){
@@ -102,7 +111,7 @@ function extra(cmd,id,s,h){
  case 'battery':case 'test':case 'laterTest':return host?.action(cmd)
  case 'delay':case 'motion':{
   const values=cmd==='delay'?[5,10,15,30]:['auto','on','off']
-  popup('<h2>'+(cmd==='delay'?'稍后提醒':'浇水动画')+'</h2>'+values.map((v,i)=>setting('choice:'+i,cmd==='delay'?v+' 分钟':['跟随系统','始终播放','静态反馈'][i],v===(db[cmd]??values[cmd==='delay'?1:0])?'✓':'')).join('')+button('close','取消'))
+  popup('<h2>'+(cmd==='delay'?'稍后提醒':'浇水动画')+'</h2>'+values.map((v,i)=>setting('choice:'+i,cmd==='delay'?v+' 分钟':['跟随系统'+(quiet.matches?'（当前静态）':''),'打卡时播放','静态反馈'][i],v===(db[cmd]??values[1])?'✓':'')).join('')+button('close','取消'))
   dlg.querySelectorAll('[data-a^="choice:"]').forEach((b,i)=>b.onclick=()=>{db[cmd]=values[i];save()});break
  }
  case 'memory':{

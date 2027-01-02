@@ -135,12 +135,12 @@ article+article,.preferences .setting+.setting{border-top-style:dashed}
 nav{padding-inline:14px}.grid .green{background:var(--leaf)}
 form .typed,form input,form select,button,dialog{font-family:inherit}
 
-.meter,.facts,.choices,.album{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0 16px}
+.meter,.choices,.album{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0 16px}
 .meter{background:#fff3db;padding:10px 14px;border-radius:21px;color:#70482e}
 .meter b{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:radial-gradient(#fffbef 58%,transparent 60%),conic-gradient(#92b273 var(--p),#ebdbc2 0);font-size:14px}
 .meter span{flex:1}.meter small{display:block;overflow-wrap:anywhere}
-.finishedList summary,.choices button,.facts span{padding:9px 12px;border-radius:15px;background:#f7e9ce}
-.facts span{font-size:14px}.rest{color:#4981ae!important}.grid .blue{color:#cc8917}
+.finishedList summary,.choices button{padding:9px 12px;border-radius:15px;background:#f7e9ce}
+.rest{color:#4981ae!important}.grid .blue{color:#cc8917}
 .album button{padding:0;flex:1 1 40%;border-radius:19px;background:#fffaf1;text-align:center;padding-bottom:10px;overflow:hidden}
 .postcard{display:block;aspect-ratio:1;background:url(album.png) no-repeat;background-size:300% 200%;margin-bottom:9px;border-radius:16px}
 .park .setting{margin:5px 0}.park .choices button{font-size:14px}
@@ -148,7 +148,7 @@ form .typed,form input,form select,button,dialog{font-family:inherit}
 .watering .sway{animation:drink 1.35s 1.1s ease-out}
 @keyframes drink{0%,100%{transform:rotate(0)}24%{transform:rotate(-4deg)}55%{transform:rotate(2deg)}}
 .locked{filter:grayscale(1);opacity:.62}
-.plot{position:relative}.bonus{position:absolute;left:13%;top:14%;background:#fff3c8;border-radius:19px;padding:7px 11px;animation:prize 3.2s both}.bonus.still{animation:none}
+.plot{position:relative}.bonus{position:absolute;left:13%;top:14%;background:#fff3c8;border-radius:19px;padding:7px 11px;animation:prize 3.2s both}.bonus.still{animation:none;pointer-events:auto;font-size:14px}
 @keyframes prize{0%,52%{opacity:0;transform:translateY(56px)}78%{opacity:1}100%{transform:translateY(-12px);opacity:0}}
 .watering .soil{animation:wet 2.9s both}@keyframes wet{0%,40%{opacity:0}63%{opacity:.66}100%{opacity:.2}}
 .mill{animation:spinMill 6s linear infinite}@keyframes spinMill{to{transform:rotate(360deg)}}
@@ -159,3 +159,15 @@ form .typed,form input,form select,button,dialog{font-family:inherit}
 @media(prefers-reduced-motion:reduce){.bond:after{animation:none}}
 
 .grid.history .partial{background:#ffe6ab;color:#885713}
+
+.habitActions,.counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.habitActions button{margin:0;padding:9px 0;font-size:15px;min-height:42px}
+.metrics{margin:14px 0 10px;background:#f0f4df;border-radius:18px;overflow:hidden;padding:4px 9px}
+.counts{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;text-align:center;color:#435f37}
+.counts strong{display:block;font-size:23px;line-height:1.45}.counts div+div{border-left:1px solid #d7dec3}
+.counts span,.counts strong small{font-size:13px;font-weight:400;display:inline;color:#606445}
+.moreStats{border-top:1px solid #d7dec3;text-align:center;padding:3px 0;color:#55673e}
+.moreStats summary{font-size:14px;padding:9px 0}.moreStats>small{margin:6px 0}
+.clock{gap:5px}.clock .picker{padding:11px 6px;font-size:13px}.clock .typed{padding:9px 1px}
+.clock button{flex:0 0 39px;min-height:43px;padding:0;font-size:21px}.clock .plus{background:#5e804b;color:white}
+@media(max-width:360px){.clock>label:first-child{font-size:12px;gap:2px}.clock button{flex-basis:34px}.counts span{font-size:12px}.clock .typed{font-size:16px}}
