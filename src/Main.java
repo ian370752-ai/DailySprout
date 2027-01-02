@@ -73,6 +73,30 @@ public class Main extends Activity {
    }catch(Exception e){message("读写失败，请检查文件或剩余空间");}
   }).start();
  }
+ // OEM settings activities are optional. Leave an illustrated path on unsupported phones.
+ void openReminderSettings(boolean startup){
+  runOnUiThread(()->{
+   if(startup){
+    String[][] targets={
+     {"com.oplus.safecenter","com.oplus.safecenter.permission.startup.StartupAppListActivity"},
+     {"com.coloros.safecenter","com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+     {"com.coloros.safecenter","com.coloros.safecenter.startupapp.StartupAppListActivity"}
+    };
+    for(String[] target:targets){
+     try{startActivity(new Intent().setClassName(target[0],target[1]));return;}
+     catch(ActivityNotFoundException|SecurityException ignored){}
+    }
+   }else{
+    try{
+     startActivity(new Intent("android.settings.VIEW_ADVANCED_POWER_USAGE_DETAIL",
+       Uri.parse("package:"+getPackageName())).setPackage("com.android.settings")
+       .putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));
+     return;
+    }catch(ActivityNotFoundException|SecurityException ignored){}
+   }
+   js(startup?"permissionGuide('startup',true)":"permissionGuide('battery',true)");
+  });
+ }
  public class Bridge{
   final SharedPreferences prefs=Reminder.data(Main.this);
   @JavascriptInterface public String load(){
@@ -111,7 +135,6 @@ public class Main extends Activity {
    try{return nm.areNotificationsEnabled()&&nm.getNotificationChannel(Reminder.channel(Main.this,new JSONObject(prefs.getString("json","{}")))).getImportance()!=0;}
    catch(Exception e){return false;}
   }
-  @JavascriptInterface public boolean exact(){return Reminder.exact(Main.this);}
   @JavascriptInterface public void request(){
    if(Build.VERSION.SDK_INT>=33&&!enabled())runOnUiThread(()->requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},3));
    else if(!enabled())action("permission");
@@ -122,12 +145,12 @@ public class Main extends Activity {
      if(!enabled()){message("请先允许系统通知");request();break;}
      try{Reminder.test(Main.this,cmd.equals("laterTest"));if(cmd.equals("laterTest"))message("已安排一分钟后的测试，请锁屏等待");}
      catch(Exception e){message("测试失败，请检查系统权限");}break;
-    case "battery":launch(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),-1);break;
-    case "startup":launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())),-1);break;
+    case "battery":case "startup":openReminderSettings(cmd.equals("startup"));break;
+    case "systemSettings":launch(new Intent(Settings.ACTION_SETTINGS),-1);break;
+    case "appDetails":launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())),-1);break;
     case "export":launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"DailySprout-"+java.time.LocalDate.now()+".json"),1);break;
     case "import":launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),2);break;
     case "permission":launch(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()),-1);break;
-    case "alarm":if(Build.VERSION.SDK_INT>=31)launch(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+getPackageName())),-1);else message("系统已支持准时提醒");break;
     case "site":launch(new Intent(Intent.ACTION_VIEW,Uri.parse(REPO)),-1);break;
    }
   }

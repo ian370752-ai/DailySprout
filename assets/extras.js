@@ -70,12 +70,35 @@ function measureEntry(h,r,key,complete){
   if(n===left)complete();else if(save())toast('已记录 '+n+r.measure)
  }
 }
+const permissionNames={startup:'自启动',battery:'应用耗电管理'}
 function optionsPanel(sw){
- const next=host?.upcoming?.()||'暂无安排'
- return setting('battery','电池优化','去设置')+setting('startup','自启动','查看指引')+
- sw('sound','提醒音效')+sw('buzz','提醒振动')+setting('delay','稍后提醒',(db.delay||10)+' 分钟 ›')+
- setting('permission','下次提醒',safe(next))+setting('test','发送测试通知','立即测试')+setting('laterTest','后台提醒测试','1 分钟后')+
- '</section><h2>打卡反馈</h2><section>'+setting('motion','浇水动画',({auto:quiet.matches?'跟随系统 · 静态':'跟随系统',off:'静态反馈'})[db.motion]||'打卡时播放')+sw('haptic','打卡轻振动')+sw('effects','水滴音效')+setting('preview','浇水预览','不计奖励 ›')
+ const next=db.notify?host?.upcoming?.()||'暂无安排':'已关闭'
+ const guideRow=key=>'<div class="accessRow">'+button(key,permissionNames[key]+' <span>›</span>')+button('guide:'+key,'查看指引')+'</div>'
+ return '<h2>习惯提醒</h2><section>'+sw('notify','定时提醒')+sw('sound','提醒音效')+sw('buzz','提醒振动')+
+ setting('delay','稍后提醒',(db.delay||10)+' 分钟')+
+ '<div class="setting upcoming">下次提醒<span>'+safe(next)+'</span></div></section>'+
+ '<h2>提醒权限设置</h2><section>'+setting('permission','系统通知',host?.enabled()?'已允许':'去设置')+
+ guideRow('startup')+guideRow('battery')+'</section>'+
+ '<details class="checkAlerts"><summary>测试通知</summary><section>'+setting('test','发送测试通知','立即测试')+setting('laterTest','后台提醒测试','1 分钟后')+'</section></details>'+
+ '<h2>打卡反馈</h2><section>'+sw('effects','水滴音效')+sw('haptic','打卡轻振动')+'</section>'
+}
+function permissionGuide(key,unavailable=false){
+ const start=key==='startup',title=permissionNames[key]
+ const demo=(heading,item,end)=>'<div class="sample" aria-hidden="true"><div>‹　'+heading+'</div><div>'+item+'<span>'+end+'</span></div></div>'
+ const app='<span class="guideApp">🌱 今天也浇水了</span>'
+ const body=start?
+  '<p>① 打开手机「设置」→「应用」→「自启动」。也可以在系统设置中搜索“自启动”。</p>'+
+  demo('应用','自启动','›')+
+  '<p>② 搜索「今天也浇水了」，打开它右边的开关。只需设置这一项。</p>'+
+  demo('自启动',app,'<i class="demoSwitch"></i>'):
+  '<p>① 在手机设置中搜索“应用耗电管理”，进入后搜索并点开「今天也浇水了」。</p>'+
+  demo('应用耗电管理',app,'›')+
+  '<p>② 如果锁屏后经常收不到提醒，可选择「完全允许后台行为」。部分手机叫“不受限制”，可能增加耗电。</p>'+
+  demo('今天也浇水了','完全允许后台行为','◉')
+ popup('<header><h2>'+title+'</h2>'+button('close','关闭')+'</header><div class="guide">'+
+ '<small>'+(unavailable?'本机未能直达，请按下图手动设置。':'示意图 · 不同手机的菜单名称可能有差异。')+'</small>'+body+
+ '<p>设置后可回到「测试通知」，选择「后台提醒测试」并锁屏等待。</p></div>'+
+ button(unavailable?(start?'systemSettings':'appDetails'):key,unavailable?(start?'打开系统设置':'打开应用详情'):'尝试直达'+title,'green full'))
 }
 function recovery(){return setting('beforeBackup','导入前恢复点','查看 ›')+setting('daily','每日自动备份','查看 ›')}
 function comparison(x){
@@ -102,16 +125,18 @@ function extra(cmd,id,s,h){
  case 'pause':return pause(h)
  case 'sound':case 'buzz':case 'fold':case 'effects':case 'haptic':
   db[cmd]=!(db[cmd]??['sound','buzz'].includes(cmd));save();break
- case 'preview':return celebrate(db.pet,db.plant,false)
  case 'beforeBackup':case 'daily':{
   const key=cmd==='daily'?'daily':'before',value=host?host.snapshot?.(key):localStorage[key]
   return value?restore(value):toast('暂无恢复点')
  }
- case 'startup':return confirmBox('允许后台运行','在手机的应用管理或安全中心找到「今天也浇水了」，允许自启动、锁屏通知和后台运行。不同手机选项可能不同。',()=>host?.action('startup'))
- case 'battery':case 'test':case 'laterTest':return host?.action(cmd)
- case 'delay':case 'motion':{
-  const values=cmd==='delay'?[5,10,15,30]:['auto','on','off']
-  popup('<h2>'+(cmd==='delay'?'稍后提醒':'浇水动画')+'</h2>'+values.map((v,i)=>setting('choice:'+i,cmd==='delay'?v+' 分钟':['跟随系统'+(quiet.matches?'（当前静态）':''),'打卡时播放','静态反馈'][i],v===(db[cmd]??values[1])?'✓':'')).join('')+button('close','取消'))
+ case 'guide':return permissionGuide(id)
+ case 'startup':case 'battery':
+  if(!host)return permissionGuide(cmd,true)
+  return host.action(cmd)
+ case 'systemSettings':case 'appDetails':case 'test':case 'laterTest':return host?.action(cmd)
+ case 'delay':{
+  const values=[5,10,15,30]
+  popup('<h2>稍后提醒</h2>'+values.map((v,i)=>setting('choice:'+i,v+' 分钟',v===(db.delay??10)?'✓':'')).join('')+button('close','取消'))
   dlg.querySelectorAll('[data-a^="choice:"]').forEach((b,i)=>b.onclick=()=>{db[cmd]=values[i];save()});break
  }
  case 'memory':{

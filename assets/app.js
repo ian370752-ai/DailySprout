@@ -54,7 +54,7 @@ function validate(x){
  const num=(n,m)=>Number.isInteger(n)&&n>=1&&n<=m
  const arr=(a,m)=>Array.isArray(a)&&a.length&&a.length<=m&&a.every(i=>num(i,m))&&new Set(a).size===a.length
  if(!x||!['DailySprout/1','DailySprout/2','DailySprout/3'].includes(x.schema)||typeof x.notify!=='boolean'||typeof x.auto!=='boolean'||!Array.isArray(x.items))throw Error()
- if(x.delay!=null&&![5,10,15,30].includes(x.delay)||x.motion!=null&&!['auto','on','off'].includes(x.motion)||x.decor!=null&&(!Number.isInteger(x.decor)||x.decor<0||x.decor>3))throw Error()
+ if(x.delay!=null&&![5,10,15,30].includes(x.delay)||x.decor!=null&&(!Number.isInteger(x.decor)||x.decor<0||x.decor>3))throw Error()
  for(let k of ['sound','buzz','fold','effects','haptic'])if(x[k]!=null&&typeof x[k]!=='boolean')throw Error()
  let ids=new Set()
  for(let h of x.items){
@@ -90,6 +90,7 @@ function validate(x){
  }
  ids.add(h.id)
  }
+ delete x.motion
  checkGarden(x);x.schema='DailySprout/3';return x
 }
 function period(h,s){return h.unit==='week'?add(s,-day(s)):s.slice(0,8)+'01'}
@@ -189,24 +190,31 @@ function collection(){
 }
 function render(){
  if(broken){$('nav').innerHTML='';main.innerHTML='<h1>找回小花园</h1><p>记录校验失败，已停止写入。请先导出原始数据。</p>'+setting('export','导出原始记录','JSON')+recovery()+setting('import','从文件恢复','选择');return}
- main.className=['home','cal','collection','preferences'][tab]
- $('nav').innerHTML=['首页','习惯清单','日历','设置'].map((t,j)=>{let i=[0,2,1,3][j];return button('tab:'+i,'<svg viewBox="0 0 24 24"><path d="'+['M3 10L12 3L21 10V21H15V14H9V21H3Z','M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21M9 16L11 18L15 14','M3 5L5 7L8 3M12 5H21M3 12L5 14L8 10M12 12H21M3 19L5 21L8 17M12 19H21','M3 6H8M14 6H21M3 17H12M18 17H21M8 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0'][i]+'"/></svg>'+t,i===tab?'active':'')}).join('')
- if(tab===4){main.className='park';main.innerHTML=park()}
- if(!tab||tab===4){if(!tab)main.innerHTML=garden()+dayPanel();mountCompanion(main.querySelector('.scene'),db.pet)}
+ main.className=['home','cal','collection','preferences','park'][tab]
+ const tabs=[
+  [0,'首页','M3 10L12 3L21 10V21H15V14H9V21H3Z'],
+  [4,'我的花园','M12 21V13Q12 4 21 3Q21 12 12 12M12 16Q3 16 3 7Q12 7 12 16M6 21H18'],
+  [2,'习惯清单','M3 5L5 7L8 3M12 5H21M3 12L5 14L8 10M12 12H21M3 19L5 21L8 17M12 19H21'],
+  [1,'日历','M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21M9 16L11 18L15 14'],
+  [3,'设置','M3 6H8M14 6H21M3 17H12M18 17H21M8 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0']
+ ]
+ $('nav').innerHTML=tabs.map(([id,name,path])=>button('tab:'+id,'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>'+name,id===tab?'active':'')).join('')
+ $('nav .active').setAttribute('aria-current','page')
+ if(!tab||tab===4){
+  main.innerHTML=tab===4?park():garden()+dayPanel()
+  mountCompanion(main.querySelector('.scene'),db.pet)
+ }
  if(tab===1)calendar()
  if(tab===2)main.innerHTML=collection()
  if(tab===3)main.innerHTML=preferences()
 }
 function preferences(){
  const sw=(key,title)=>'<button type="button" class="setting" role="switch" aria-checked="'+(db[key]??['sound','buzz'].includes(key))+'" data-a="'+key+'">'+title+'<span class="switch"></span></button>'
- return '<h1>设置</h1><h2>习惯提醒</h2><section>'+sw('notify','定时提醒')+
- setting('permission','系统通知',host?.enabled()?'已允许':'去设置')+
- setting('alarm','准时提醒权限',host?.exact()?'已允许':'去设置')+
- optionsPanel(sw)+'</section><p>无准时权限可能延迟，通知声音与振动也受系统设置控制。</p>'+
+ return '<h1>设置</h1>'+optionsPanel(sw)+
  '<h2>数据与备份</h2><section>'+setting('export','导出全部数据','JSON')+setting('import','导入备份','选择文件')+recovery()+
  '</section><p>仅存本机。备份含习惯、打卡、花园、金币和设置。</p>'+
  '<h2>关于应用</h2><section>'+sw('auto','启动时自动检查更新')+
- setting('update','检查更新','v1.6.1')+setting('site','开源项目','GitHub')+'</section>'
+ setting('update','检查更新','v1.6.2')+setting('site','开源项目','GitHub')+'</section>'
 }
 function setting(a,t,v){return button(a,t+'<b>'+v+'</b>','setting')}
 function calendar(){
@@ -422,7 +430,7 @@ document.addEventListener('click',ev=>{
  case 'now':selected=today;break
  case 'prev':case 'next':{let d=date(selected);d.setMonth(d.getMonth()+(cmd==='next'?1:-1),1);if(validDate(iso(d)))selected=iso(d);break}
  case 'notify':case 'auto':db[cmd]=!db[cmd];if(save()&&cmd==='notify'&&db.notify)host?.request();return
- case 'alarm':case 'permission':case 'site':case 'import':case 'export':return host?.action(cmd)
+ case 'permission':case 'site':case 'import':case 'export':return host?.action(cmd)
  case 'update':toast('正在检查更新…');return host?.check(true)
  default:return extra(cmd,id,s,h)
  }

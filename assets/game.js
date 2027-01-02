@@ -49,9 +49,9 @@ const decor=['自然草地','木栅栏','风车','星光灯串']
 function garden(full=false){
  const n=plantCount(db.plant),v=cycle(n),weak=thirsty(),next=life.find(([a])=>a>v)
  const progress=weak?'等你浇水':n&&!v?'已收获，新种子已种下':'再浇 '+(next[0]-v)+' 次'+next[1]
- const title=full?button('tab:0','‹ 首页')+'<h1>我的花园</h1>':'<h1>今天也浇水了</h1>'+button('fold',db.fold?'展开':'收起')
+ const title=full?'<h1>我的花园</h1>':'<h1>今天也浇水了</h1>'+button('fold',db.fold?'展开':'收起')
  return '<header class="brand">'+title+button('shop','<span>'+wallet(db)+'</span> 商店 ›')+'</header>'+
- (db.fold&&!full?button('park','🌻 我的花园 · '+progress+' ›','setting'):'<section class="plot">'+meadow(db.pet,db.plant,v,weak)+'<header>'+button('park',(full?'':'我的花园 · ')+shop[db.plant]+' ›')+'<small>'+progress+'</small></header></section>')
+ (db.fold&&!full?button('park','🌻 我的花园 · '+progress+' ›','setting'):'<section class="plot">'+meadow(db.pet,db.plant,v,weak)+'<header>'+(full?'<b>'+shop[db.plant]+' · '+v+'/45</b>':button('park','我的花园 · '+shop[db.plant]+' ›'))+'<small>'+progress+'</small></header></section>')
 }
 function postcard(i){return '<span class="postcard" style="background-position:'+i%3*50+'% '+(i>=3?100:0)+'%"></span>'}
 function park(){

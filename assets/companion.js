@@ -5,7 +5,6 @@ wateringArt.src='watering.png'
 const lift=new Image()
 lift.src='lift.png'
 const quiet=matchMedia('(prefers-reduced-motion: reduce)')
-const muted=()=>db.motion==='off'||db.motion==='auto'&&quiet.matches
 const actors={
  3:{eye:[509,152,11,11,-.29],hold:[504,157,12,12,-.15],lid:'#f0c7a5'},
  4:{eye:[500,141,10,9,.36],hold:[493,155,11,10,.35],lid:'#e59942'},
@@ -107,10 +106,10 @@ function mountCompanion(scene,pet){
  function draw(ms){
   frame=0
   if(!canvas.isConnected)return
-  const s=(ms-start)/1000,active=s>=0&&s<3.25&&!muted()
+  const s=(ms-start)/1000,active=s>=0&&s<3.25
   if(ms-last<(active?28:50)){wake();return}
   last=ms;c.clearRect(0,0,800,410);c.lineCap='round'
-  if(muted()||quiet.matches&&!active&&ms-hello>1250)return
+  if(quiet.matches&&!active&&ms-hello>1250)return
   const t=ms/1000
   const alpha=active?wave(s,.46,.66,2.62,2.78):0
   if(active&&lift.naturalWidth&&alpha<1){
@@ -144,7 +143,6 @@ function mountCompanion(scene,pet){
  }
  draw(performance.now())
  scene.playPour=()=>{
-  if(muted())return
   const begin=()=>{if(canvas.isConnected){start=performance.now();wake();scene.classList.remove('watering');scene.getBoundingClientRect();scene.classList.add('watering')}}
   if(wateringArt.naturalWidth)begin()
   else wateringArt.addEventListener('load',begin,{once:true})
@@ -169,15 +167,11 @@ function celebrate(pet,plant=db.plant,reward=false,forceFloat=false){
   document.body.append(box);scene=box.querySelector('.scene');mountCompanion(scene,pet)
   setTimeout(()=>box.remove(),3900)
  }
- const tag=document.createElement(muted()?'button':'strong')
- tag.className='bonus'+(muted()?' still':'')
- tag.textContent=muted()?'💧 已浇水 · 开启动画 ›':reward?'🪙 ✦':'♡'
+ const tag=document.createElement('strong')
+ tag.className='bonus'
+ tag.textContent=reward?'🪙 ✦':'♡'
  scene.parentElement.append(tag);setTimeout(()=>tag.remove(),3250)
- if(muted()){
-  tag.onclick=()=>{db.motion='on';if(save())celebrate(pet,plant)}
-  return
- }
- if(wateringArt.complete&&!wateringArt.naturalWidth){tag.textContent='💧 已浇水';tag.className='bonus still';wateringArt.src='watering.png';return}
+ if(wateringArt.complete&&!wateringArt.naturalWidth){tag.textContent='💧 已浇水';wateringArt.src='watering.png'}
  scene.playPour?.()
  if(!forceFloat&&main.contains(scene)){
   const observer=new MutationObserver(()=>{
