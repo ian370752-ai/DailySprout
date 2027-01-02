@@ -1,0 +1,25 @@
+package io.github.ian370752.dailysprout;
+import java.time.LocalDate;
+import org.json.*;
+public class NativeTest {
+ public static void main(String[] args)throws Exception{
+  JSONObject h=new JSONObject("{start:'2024-01-01',kind:2,dates:[31],mode:'abs',time:'08:00',water:{},log:[]}");
+  assert Reminder.due(h,LocalDate.parse("2024-02-29"));
+  assert !Reminder.due(h,LocalDate.parse("2024-02-28"));
+  h.put("plans",new JSONArray("[{from:'2024-03-01',times:['07:30','22:00'],anchor:'2024-03-01',rule:{kind:3,gap:1}}]"));
+  assert Reminder.due(h,LocalDate.parse("2024-02-29"));
+  assert !Reminder.due(h,LocalDate.parse("2024-03-02"));
+  assert Reminder.due(h,LocalDate.parse("2024-03-03"));
+  String d="2024-03-03";
+  h.getJSONObject("water").put(d,new JSONArray("[0,null]"));
+  assert Reminder.times(h,d).length()==2&&Reminder.hit(h,d,0)&&!Reminder.hit(h,d,1);
+  assert Reminder.key(h.put("id",2),LocalDate.parse(d),"22:00").equals("2|2024-03-03|22:00");
+  h.put("breaks",new JSONArray("[['2024-03-03','2024-03-04']]"));
+  assert !Reminder.due(h,LocalDate.parse(d));
+  assert Reminder.due(h,LocalDate.parse("2024-03-05"));
+  h.remove("plans");h.put("kind",4).put("unit","week").put("goal",1).getJSONArray("log").put("2024-03-06");
+  assert !Reminder.due(h,LocalDate.parse("2024-03-10"));
+  assert Reminder.due(h,LocalDate.parse("2024-03-11"));
+  System.out.println("Native schedule OK");
+ }
+}

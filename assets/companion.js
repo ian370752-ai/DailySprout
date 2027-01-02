@@ -2,6 +2,10 @@
 // Coordinates correspond to the visible 800 × 410 crop of each painting.
 const wateringArt=new Image()
 wateringArt.src='watering.png'
+const lift=new Image()
+lift.src='lift.png'
+const quiet=matchMedia('(prefers-reduced-motion: reduce)')
+const muted=()=>db.motion==='off'||db.motion!=='on'&&quiet.matches
 const actors={
  3:{eye:[509,152,11,11,-.29],hold:[504,157,12,12,-.15],lid:'#f0c7a5'},
  4:{eye:[500,141,10,9,.36],hold:[493,155,11,10,.35],lid:'#e59942'},
@@ -18,8 +22,10 @@ function mountCompanion(scene,pet){
  scene.style.backgroundImage='none'
  scene.before(canvas)
  const c=canvas.getContext('2d'),actor=actors[pet]
- const quiet=matchMedia('(prefers-reduced-motion: reduce)')
- let start=-10000,last=-1000
+
+ let start=-10000,last=-1000,hello=-10000
+ scene.playHello=()=>{hello=performance.now()}
+ scene.addEventListener('click',scene.playHello)
  const grad=(x,y,u,v,...colors)=>{
   const g=c.createLinearGradient(x,y,u,v)
   colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));return g
@@ -63,6 +69,22 @@ function mountCompanion(scene,pet){
   }
   c.restore()
  }
+ function twitch(t,greet){
+  if(pet!==3)return
+  // Short lag in the soft fringe at the lower edge of the ear.
+  const u=greet<1?greet:t%4.8
+  if(u>1)return
+  const lift=wave(u,0,.17,.26,.47)+.55*wave(u,.48,.6,.65,.94)
+  c.save();c.globalAlpha=lift
+  for(let j=0;j<74;j++){
+   const a=j/74,x=674+12*Math.cos(a*2.45),y=210+13*Math.sin(a*2.45)
+   const up=lift*(5+6*a)
+   c.strokeStyle=['#ffdfaa','#fff4cf','#eca178','#ffcc96'][j%4]
+   c.lineWidth=1.1;c.beginPath();c.moveTo(x-6,y-4)
+   c.quadraticCurveTo(x+5,y+3,x+9+Math.sin(j*9)*2,y-up+Math.cos(j)*2);c.stroke()
+  }
+  c.restore()
+ }
  function stream(s){
   // Each row of holes has a distinct launch angle. Gravity curves the droplets.
   for(let hole=-1;hole<=1;hole++){
@@ -75,7 +97,7 @@ function mountCompanion(scene,pet){
     const u=x+vx*age,v=y+vy*age+410*age*age
     if(v<349){
      const angle=Math.atan2(-vx,vy+820*age)
-     oval(u,v,1.45,4.5,'#a4e2f3c9',angle)
+     oval(u,v,2.25,5.4,'#83d6f4ed',angle)
      if((j+hole)%3===0)oval(u-1,v-1,.93,2.6,'#fffbe3',angle)
     }else if(v<398&&j%3===0)oval(u+(j%2?1:-1)*(v-349)*.4,349-Math.sin((v-349)*.064)*13,1.6,2,'#fff5d4')
    }
@@ -83,12 +105,18 @@ function mountCompanion(scene,pet){
  }
  function draw(ms){
   if(!canvas.isConnected)return
-  const s=(ms-start)/1000,active=s>=0&&s<3.25&&!quiet.matches
+  const s=(ms-start)/1000,active=s>=0&&s<3.25&&!muted()
   if(ms-last<(active?28:50)){requestAnimationFrame(draw);return}
   last=ms;c.clearRect(0,0,800,410);c.lineCap='round'
-  if(quiet.matches)return
+  if(muted())return
   const t=ms/1000
-  const alpha=active?wave(s,.11,.42,2.74,3.08):0
+  const alpha=active?wave(s,.46,.66,2.62,2.78):0
+  if(active&&lift.naturalWidth&&alpha<1){
+   const w=lift.naturalWidth/2,h=lift.naturalHeight/2
+   c.globalAlpha=wave(s,.04,.23,2.99,3.21)
+   c.drawImage(lift,(pet-3)%2*w+1,pet>=5?h+1:1,w-2,h-2,0,0,800,410)
+   c.globalAlpha=1
+  }
   if(alpha>0&&wateringArt.naturalWidth){
    const w=wateringArt.naturalWidth/2,h=wateringArt.naturalHeight/2
    c.globalAlpha=alpha
@@ -101,27 +129,60 @@ function mountCompanion(scene,pet){
    }
    stream(s)
   }
-  if(alpha===0||alpha===1){blink(t,s,alpha===1);tail(t,alpha===1)}
+  if(!active||alpha===1){
+   const greet=(ms-hello)/1000
+   if(!active)twitch(t,greet)
+   blink(t,greet<1?greet:s,alpha===1);tail(t+(greet<1?greet*2:0),alpha===1)
+   if(greet>=0&&greet<1.25){
+    c.save();c.translate(420,145-greet*65);c.globalAlpha=wave(greet,0,.2,.86,1.25)
+    shape('M0 15C-42 -7 -9 -26 0 -9C13 -28 36 -2 0 15','#f99386','#fff1ca',3);c.restore()
+   }
+  }
   requestAnimationFrame(draw)
  }
  draw(performance.now())
  scene.playPour=()=>{
-  if(quiet.matches)return
-  const begin=()=>{if(canvas.isConnected){start=performance.now();scene.classList.add('watering')}}
+  if(muted())return
+  const begin=()=>{if(canvas.isConnected){start=performance.now();scene.classList.remove('watering');scene.getBoundingClientRect();scene.classList.add('watering')}}
   if(wateringArt.naturalWidth)begin()
   else wateringArt.addEventListener('load',begin,{once:true})
  }
 }
-function celebrate(pet){
- let scene=main.querySelector('.scene')
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
- if(!scene||scene.getBoundingClientRect().bottom<scene.getBoundingClientRect().height*.75){
-  document.querySelector('.garden-float')?.remove()
+function celebrate(pet,plant=db.plant,reward=false,forceFloat=false){
+ document.querySelector('.garden-float')?.remove()
+ if(reward){
+  host?.feedback?.(!!db.haptic)
+  if(db.effects&&window.AudioContext){
+   const ac=new AudioContext(),osc=ac.createOscillator(),gain=ac.createGain()
+   osc.connect(gain).connect(ac.destination);osc.frequency.setValueAtTime(490,ac.currentTime);osc.frequency.exponentialRampToValueAtTime(990,ac.currentTime+.14)
+   gain.gain.setValueAtTime(.08,ac.currentTime);gain.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.25)
+   osc.onended=()=>ac.close();osc.start();osc.stop(ac.currentTime+.28)
+  }
+ }
+ let scene=main.querySelector('.scene'),r=scene?.getBoundingClientRect()
+ if(forceFloat||!scene||plant!==db.plant||r.bottom<r.height*.75||r.top>innerHeight-r.height*.75){
   const box=document.createElement('section')
   box.className='plot garden-float';box.setAttribute('aria-hidden','true')
-  box.innerHTML=meadow(pet,db.plant,db.items.flatMap(waters).filter(i=>i===db.plant).length,thirsty())
+  box.innerHTML=meadow(pet,plant,cycle(plantCount(plant)),thirsty())
   document.body.append(box);scene=box.querySelector('.scene');mountCompanion(scene,pet)
-  setTimeout(()=>box.remove(),3300)
+  setTimeout(()=>box.remove(),3900)
  }
+ const tag=document.createElement('strong')
+ tag.className='bonus'+(muted()?' still':'')
+ tag.textContent=muted()?'💧 '+shop[plant]+' · '+plantCount(plant)+' 次浇水':reward?'🪙 ✦':'♡'
+ scene.parentElement.append(tag);setTimeout(()=>tag.remove(),3250)
+ if(muted())return
+ if(wateringArt.complete&&!wateringArt.naturalWidth){tag.textContent='💧 已浇水';tag.className='bonus still';wateringArt.src='watering.png';return}
  scene.playPour?.()
+ if(!forceFloat&&main.contains(scene)){
+  const observer=new MutationObserver(()=>{
+   if(scene.isConnected)return
+   observer.disconnect()
+   if(!dlg.open&&!document.querySelector('.garden-float')&&!main.querySelector('.watering'))celebrate(pet,plant,false,true)
+  })
+  observer.observe(main,{childList:true})
+  setTimeout(()=>observer.disconnect(),2650)
+ }
 }
+
+quiet.addEventListener?.('change',()=>{if(!dlg.open)render()})

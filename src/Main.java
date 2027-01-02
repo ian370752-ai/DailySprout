@@ -15,14 +15,22 @@ public class Main extends Activity {
  static final String REPO="https://github.com/ian370752-ai/DailySprout";
  static final int LIMIT=16*1024*1024;
  WebView web;
+ volatile String route="";
+ long revision;
+ void route(Intent i){
+  String key=i.getStringExtra("key");
+  if("sprout.today".equals(i.getAction()))route="today";
+  else if("open".equals(i.getAction())&&key!=null&&key.length()<50)route=key.isEmpty()?"today":key;
+ }
+ protected void onNewIntent(Intent i){super.onNewIntent(i);route(i);js("window.syncDevice && syncDevice()");}
  void js(String script){runOnUiThread(()->{if(!isDestroyed())web.evaluateJavascript(script,null);});}
  void message(String s){runOnUiThread(()->Toast.makeText(this,s,Toast.LENGTH_LONG).show());}
  public void onCreate(Bundle saved){
-  super.onCreate(saved);
+  super.onCreate(saved);route(getIntent());
   getWindow().setStatusBarColor(0xfffff5e2);
   getWindow().setNavigationBarColor(0xfffffdf6);
   getWindow().getDecorView().setSystemUiVisibility(8208);
-  getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(Reminder.CHANNEL,"习惯提醒",NotificationManager.IMPORTANCE_HIGH));
+  Reminder.channel(this,new JSONObject());
   web=new WebView(this);
   web.getSettings().setJavaScriptEnabled(true);
   web.getSettings().setAllowFileAccess(false);
@@ -66,12 +74,32 @@ public class Main extends Activity {
   }).start();
  }
  public class Bridge{
-  @JavascriptInterface public String load(){return Reminder.data(Main.this).getString("json","");}
-  @JavascriptInterface public boolean save(String s){
-   if(s.getBytes(StandardCharsets.UTF_8).length>LIMIT)return false;
-   boolean ok=Reminder.data(Main.this).edit().putString("json",s).commit();
-   if(ok)Reminder.schedule(Main.this,0);
-   return ok;
+  final SharedPreferences prefs=Reminder.data(Main.this);
+  @JavascriptInterface public String load(){
+   synchronized(Reminder.class){
+    revision=prefs.getLong("revision",0);
+    return prefs.getString("json","");
+   }
+  }
+  @JavascriptInterface public String locationKey(){String key=route;route="";return key;}
+  @JavascriptInterface public String upcoming(){return prefs.getString("upcoming","");}
+  @JavascriptInterface public String snapshot(String key){return key.equals("before")||key.equals("daily")?prefs.getString(key,""):"";}
+  @JavascriptInterface public void feedback(boolean vibrate){
+   if(vibrate)getSystemService(Vibrator.class).vibrate(VibrationEffect.createOneShot(30,80));
+  }
+  @JavascriptInterface public boolean changed(){return revision!=prefs.getLong("revision",0);}
+  @JavascriptInterface public boolean persist(String s,boolean importing,boolean broken){
+   synchronized(Reminder.class){
+    if(changed()||s.getBytes(StandardCharsets.UTF_8).length>LIMIT)return false;
+    SharedPreferences.Editor e=prefs.edit();
+    if(broken)e.putString("damaged",prefs.getString("json",""));else Reminder.backup(prefs,e,importing);
+    if(importing)e.remove("later").remove("next");
+    if(!e.putString("json",s).putLong("revision",revision+1).commit())return false;
+    revision++;
+    if(importing)getSystemService(NotificationManager.class).cancelAll();
+    Reminder.schedule(Main.this,0);
+    return true;
+   }
   }
   @JavascriptInterface public void dismiss(int id){
    NotificationManager nm=getSystemService(NotificationManager.class);
@@ -80,7 +108,8 @@ public class Main extends Activity {
   }
   @JavascriptInterface public boolean enabled(){
    NotificationManager nm=getSystemService(NotificationManager.class);
-   return nm.areNotificationsEnabled()&&nm.getNotificationChannel(Reminder.CHANNEL).getImportance()!=0;
+   try{return nm.areNotificationsEnabled()&&nm.getNotificationChannel(Reminder.channel(Main.this,new JSONObject(prefs.getString("json","{}")))).getImportance()!=0;}
+   catch(Exception e){return false;}
   }
   @JavascriptInterface public boolean exact(){return Reminder.exact(Main.this);}
   @JavascriptInterface public void request(){
@@ -89,6 +118,12 @@ public class Main extends Activity {
   }
   @JavascriptInterface public void action(String cmd){
    switch(cmd){
+    case "test":case "laterTest":
+     if(!enabled()){message("请先允许系统通知");request();break;}
+     try{Reminder.test(Main.this,cmd.equals("laterTest"));if(cmd.equals("laterTest"))message("已安排一分钟后的测试，请锁屏等待");}
+     catch(Exception e){message("测试失败，请检查系统权限");}break;
+    case "battery":launch(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),-1);break;
+    case "startup":launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())),-1);break;
     case "export":launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"DailySprout-"+java.time.LocalDate.now()+".json"),1);break;
     case "import":launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),2);break;
     case "permission":launch(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()),-1);break;

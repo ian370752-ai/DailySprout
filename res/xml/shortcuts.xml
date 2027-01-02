@@ -1,0 +1,1 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android"><shortcut android:shortcutId="today" android:shortcutShortLabel="@string/today" android:icon="@drawable/leaf"><intent android:action="sprout.today" android:targetPackage="io.github.ian370752.dailysprout" android:targetClass="io.github.ian370752.dailysprout.Main"/></shortcut></shortcuts>

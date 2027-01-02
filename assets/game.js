@@ -16,11 +16,20 @@ function checkGarden(x){
    const n=times(h,s).length,marks=n===1?[value]:value
    if(!Array.isArray(marks)||marks.length!==n||!marks.some(v=>v!=null)||!marks.every(v=>v===null||x.owned.includes(v)&&v<3)||complete.has(s)!==marks.every(v=>v!=null))throw Error()
   }
- if(h.kind===4){let counts=new Map();for(let s of h.log){let key=period(h,s);let n=(counts.get(key)||0)+1;if(n>h.goal)throw Error();counts.set(key,n)}}
+ let counts=new Map()
+ for(let s of h.log.sort()){
+  const a=at(h,s)
+  for(let unit of ['week','month']){
+   let key=unit+period({unit},s),n=(counts.get(key)||0)+1
+   if(a.kind===4&&unit===a.unit&&n>a.goal)throw Error()
+   counts.set(key,n)
+  }
+ }
  }
 }
 function missed(h,s){
- if(s<h.start||h.stop&&s>=h.stop)return false
+ h=at(h,s)
+ if(paused(h,s)||s<h.start||h.stop&&s>=h.stop)return false
  if(h.kind!==4)return due(h,s)&&!h.log.includes(s)
  return period(h,s)!==period(h,add(s,1))&&count(h,s)<h.goal
 }
@@ -31,12 +40,28 @@ function thirsty(){
  if(db.items.some(h=>missed(h,s)))return true
  return false
 }
-function garden(){
- let n=db.items.flatMap(waters).filter(i=>i===db.plant).length
- let weak=thirsty(),next=[1,3,6,10].find(i=>n<i)
-
- let progress=weak?'等你浇水':next?'再浇 '+(next-n)+' 次'+({1:'发芽',3:'长叶',6:'结苞',10:db.plant===2?'结果':'开花'})[next]:'已长大'
- return '<header class="brand"><h1>今天也浇水了</h1>'+button('shop','<span>'+wallet(db)+'</span> 商店 ›')+'</header><section class="plot">'+meadow(db.pet,db.plant,n,weak)+'<header><b>'+shop[db.plant]+' · '+n+' 次浇水</b><small>'+progress+'</small></header></section>'
+const life=[[0,'种子'],[1,'发芽'],[3,'长叶'],[7,'枝繁叶茂'],[14,'花苞'],[21,'盛开'],[30,'成熟'],[45,'收获']]
+const plantCount=i=>db.items.flatMap(waters).filter(v=>v===i).length
+const cycle=n=>n%45
+const daysTogether=()=>new Set(db.items.flatMap(h=>h.log)).size
+const unlocks=()=>[3,7,30].filter(n=>daysTogether()>=n).length
+const decor=['自然草地','木栅栏','风车','星光灯串']
+function garden(full=false){
+ const n=plantCount(db.plant),v=cycle(n),weak=thirsty(),next=life.find(([a])=>a>v)
+ const progress=weak?'等你浇水':n&&!v?'已收获，新种子已种下':'再浇 '+(next[0]-v)+' 次'+next[1]
+ const title=full?button('tab:0','‹ 首页')+'<h1>我的花园</h1>':'<h1>今天也浇水了</h1>'+button('fold',db.fold?'展开':'收起')
+ return '<header class="brand">'+title+button('shop','<span>'+wallet(db)+'</span> 商店 ›')+'</header>'+
+ (db.fold&&!full?button('park','🌻 我的花园 · '+progress+' ›','setting'):'<section class="plot">'+meadow(db.pet,db.plant,v,weak)+'<header>'+button('park',(full?'':'我的花园 · ')+shop[db.plant]+' ›')+'<small>'+progress+'</small></header></section>')
+}
+function postcard(i){return '<span class="postcard" style="background-position:'+i%3*50+'% '+(i>=3?100:0)+'%"></span>'}
+function park(){
+ const dates=[...new Set(db.items.flatMap(h=>h.log))].sort(),d=dates.length
+ const badges=[['第一滴水',totalTicks(db)>0],['七日相伴',d>=7],['第一朵花',[0,1,2].some(i=>plantCount(i)>=21)],['狐狸来信',db.owned.includes(6)],['百日花园',d>=100],['欢迎回来',dates.some((s,i)=>i&&add(dates[i-1],1)<s)]]
+ return garden(true)+setting('pet',shop[db.pet]+' · 亲密度 '+d,'摸摸它 ♡')+
+ '<h2>植物图鉴</h2>'+shop.slice(0,3).map((name,i)=>{
+  const n=plantCount(i),v=cycle(n)
+  return setting('buy:'+i,name+' · 收藏 '+Math.floor(n/45)+' 盆',db.owned.includes(i)?life.filter(([a])=>a<=v).pop()[1]+' '+v+'/45':prices[i]+' 金币')
+ }).join('')+'<p>每浇水 45 次自动收获一盆，重新播种。漏打只会暂时低头。</p><h2>花园装饰</h2><div class="choices">'+decor.map((t,i)=>button('decor:'+i,t+(i>unlocks()?' · '+[0,3,7,30][i]+' 天':(db.decor||0)===i?' ✓':''))).join('')+'</div><h2>成长纪念册</h2><div class="album">'+badges.map(([name,ok],i)=>button('memory:'+i,postcard(i)+(ok?'✦ ':'🔒 ')+name,ok?'unlocked':'locked')).join('')+'</div>'
 }
 function storeView(){
  popup('<header><h2>花园商店</h2>'+button('close','完成')+'</header><b>🪙 '+wallet(db)+' 金币</b><p>每次打卡 +5 金币，每满 5 次再奖 10 金币。漏打后暂时低头，打卡恢复。切换植物后，下一次打卡浇给新植物。每盆单独成长。撤销打卡会扣回奖励，余额可暂时为负。</p>'+shop.map((name,i)=>(i===0?'<h2>种子</h2>':i===3?'<h2>伙伴</h2>':'')+setting('buy:'+i,(i>=3?'<span class="portrait"><img alt="" src="pet'+i+'.png">'+name+'</span>':['🌼','🌻','🍓'][i]+' '+name),db.plant===i||db.pet===i?'已选':db.owned.includes(i)?'切换':prices[i]+' 金币')).join(''))

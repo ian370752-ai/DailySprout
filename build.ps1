@@ -10,7 +10,7 @@ aapt2 compile --dir res -o build/res.zip
 CheckBuild
 aapt2 link -I $android --manifest AndroidManifest.xml -A assets --java build -o build/base.apk build/res.zip
 CheckBuild
-javac -encoding UTF-8 -source 8 -target 8 -classpath $android -d build/classes src/Main.java src/Reminder.java build/io/github/ian370752/dailysprout/R.java
+javac -encoding UTF-8 -source 8 -target 8 -classpath $android -d build/classes src/SproutWidget.java src/Main.java src/Reminder.java build/io/github/ian370752/dailysprout/R.java
 CheckBuild
 jar cf build/classes.jar -C build/classes .
 CheckBuild
@@ -22,9 +22,9 @@ try {
  CheckBuild
  zipalign -f 4 base.apk aligned.apk
  CheckBuild
- apksigner sign --ks $env:SPROUT_KEY --ks-pass env:SPROUT_PASS --out DailySprout-v1.3.1.apk aligned.apk
+ apksigner sign --ks $env:SPROUT_KEY --ks-pass env:SPROUT_PASS --out DailySprout-v1.6.0.apk aligned.apk
  CheckBuild
- apksigner verify --verbose --print-certs DailySprout-v1.3.1.apk
+ apksigner verify --verbose --print-certs DailySprout-v1.6.0.apk
  CheckBuild
 } finally {Pop-Location}
 

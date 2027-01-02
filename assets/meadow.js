@@ -1,7 +1,7 @@
 // Fixed botanical geometry keeps each leaf attached to its stem during gusts.
 function meadow(pet,i,n,weak){
- const stage=n>=10?4:n>=6?3:n>=3?2:n?1:0
- const y=[170,144,116,89,75][stage]
+ const stage=n>=21?4:n>=14?3:n>=3?2:n?1:0
+ const y=[170,144,n>=7?95:116,89,75][stage]
  const palettes=[['#fffdf0','#ffdda2','#d89264'],['#fff88b','#ffac20','#ac4a17'],['#ffc396','#f54731','#8d1926']]
  const [light,mid,dark]=palettes[i]
  const gradient=(id,colors)=>`<linearGradient id="${id}" x2=".28" y2="1">${colors.map((c,j)=>`<stop offset="${j/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`
@@ -28,11 +28,16 @@ function meadow(pet,i,n,weak){
   return `<g transform="translate(${x} ${k<10?210:187+Math.sin(k)*5})"><g class="reed" style="animation-delay:-${k*.21}s"><path d="M0 0Q-3 -8 5 -${h}" stroke="#8d602f" stroke-width=".85" fill="none"/><ellipse cx="5" cy="-${h}" rx="1.5" ry="4" fill="${k%3?'#ffdc73':'#fff6cb'}" transform="rotate(20 5 -${h})"/></g></g>`
  }).join('')
  const pollen=range(20).map(k=>`<g transform="translate(${(k*83)%390} ${90+(k*51)%104})"><circle class="dust" style="animation-delay:-${k*.54}s" r="${k%4+2}" fill="url(#glint)"/></g>`).join('')
- return `<svg class="scene" style="background-image:url('pet${pet}.png')" viewBox="0 0 400 205" role="img" aria-label="${shop[pet]}和${shop[i]}">${defs}
+ const season=Math.floor(((new Date().getMonth()+1)%12)/3),hour=new Date().getHours()
+ const sky=hour<6||hour>=20?'#28337666':hour>=17?'#ff864021':'#fff4ba0d'
+ const ornaments=['',range(13).map(k=>`<path d="M${k*14-15} 169v-28l5-4 5 4v28" fill="#e0ad73" stroke="#9b6547"/>`).join('')+'<path d="M0 152H175" stroke="#ae714b" stroke-width="4"/>','<path d="M46 90v77" stroke="#94633d" stroke-width="3"/><g transform="translate(46 90)"><g class="mill">'+range(4).map(k=>`<path transform="rotate(${k*90})" d="M0 0L-10-21H10Z" fill="${k%2?'#f99175':'#ffe198'}"/>`).join('')+'</g></g>','<path d="M0 20Q100 54 192 0" fill="none" stroke="#743f34"/>'+range(9).map(k=>`<circle cx="${k*18}" cy="${23+5.8*k-.75*k*k}" r="4" fill="#fffbb2"/>`).join('')]
+ return `<svg class="scene" style="background-image:url('pet${pet}.png')" viewBox="0 0 400 205" role="img" aria-label="${shop[pet]}和${shop[i]}">${defs}<rect width="400" height="205" fill="${sky}"/>${ornaments[db.decor||0]}
+ ${range(9).map(k=>`<g transform="translate(${(k*47)%394} ${20+k*13})"><ellipse class="dust" rx="2.7" ry="${season?1.4:2.7}" fill="${['#fff','#ffbfd5','#fff686','#df7945'][season]}" style="animation-delay:-${k*.52}s"/></g>`).join('')}
+ <ellipse class="soil" cx="113" cy="173" rx="31" ry="5" fill="#65311e" opacity="0"/>
  <ellipse cx="112" cy="175" rx="48" ry="9" fill="url(#ground)"/>
  <g transform="translate(113 0)"><g class="sway"><g transform="rotate(${weak?-23:0} 0 172)">
  ${stage?`<path class="stem" d="M0 174Q-9 141 0 ${y}" fill="none" stroke="#58652e" stroke-width="3.5"/>${leaves}<g transform="translate(0 ${y})"><g class="unfold">${stage===4?bloom:stage===3?'<path d="M0 5Q-22-24 1-23Q20-16 0 5" fill="url(#petal)"/><path d="M0 6L-12-12L0-4L10-14Z" fill="url(#green)"/>':''}</g></g>`:'<ellipse cy="170" rx="15" ry="6" fill="#7d4e39"/><ellipse cy="165" rx="7" ry="4" fill="#f5c374"/>'}
- </g></g></g>${grass}
+ </g></g></g>${n>=30?'<g transform="translate(145 108) scale(.52)">'+bloom+'</g>':''}${grass}
  <g class="wander"><circle r="17" fill="url(#glint)" opacity=".55"/><g class="flap"><use href="#butter"/><use href="#butter" transform="scale(-1 1)"/></g><path d="M0 4V-4L2-7M0-4L-2-7" fill="none" stroke="#8b4419"/></g>
  ${pollen}<ellipse class="ripple" cx="113" cy="171" rx="23" ry="5" fill="none" stroke="#fff4a9" stroke-width="2"/></svg>`
 }
