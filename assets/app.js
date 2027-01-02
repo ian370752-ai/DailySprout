@@ -182,15 +182,33 @@ main.addEventListener('touchend',e=>{
  touch=null
  if(Math.abs(dx)>Math.max(52,Math.abs(dy)*1.8))shiftDay(dx<0?1:-1)
 },{passive:true})
+const stickers={
+ '🦷':'<path fill="#fff" d="M20 9C5 0 2 15 8 23c1 5 1 13 6 12 4-1 2-11 6-11s2 10 6 11c5 1 5-7 6-12C39 11 32 2 20 9Z"/><path d="M16 7q4 4 9 4M12 17v1m15-1v1m-9 1q2 3 4 0"/><path stroke="#ffaaa2" stroke-width="3" d="M11 21h2m14 0h2"/>',
+ '📖':'<path fill="#e8876f" d="M3 11h34v21Q28 30 20 34 11 30 3 32Z"/><path fill="#fffaf1" d="M20 11Q13 6 5 7v21q8-1 15 4 7-5 15-4V7q-8-1-15 4Z"/><path d="M20 11v20M9 13l7 2m-7 3 7 2m9-5 6-2"/><path fill="#f5be56" d="M25 9v13l2-2 3 1V8Z"/>',
+ '🏃':'<path fill="#f8a451" d="M5 14q2-5 5-2 5 7 12 1l8 8q8 1 7 9H8q-6 0-3-16Z"/><path fill="#fff9e7" d="M4 25h33v5q0 2-4 2H8q-4 0-4-3Z"/><path d="M16 20l4-4m1 5 4-4m-19 1q4 0 5 6"/>',
+ '🌱':'<path fill="#c87d4f" d="M10 23h20l-3 12H13Z"/><rect x="8" y="20" width="24" height="5" rx="2" fill="#f4b276"/><path fill="#9ece67" d="M20 20Q17 6 5 8q1 11 15 12Zm0-3Q20 3 34 4q-1 11-14 13Z"/><path d="M20 19v-5"/>',
+ '🌙':'<path fill="#ffd878" d="M25 5C7 0-3 26 14 34q16 6 22-10Q16 28 25 5Z"/><path fill="#fff4a0" d="M31 5l2 5 5 1-5 2-2 5-2-5-5-2 5-1Z"/><path d="M11 21q3 3 6 0"/>',
+}
+function habitCard(h){
+ const date=h.plans?.find(p=>p.skipFrom<=today&&p.from>today)?.from||(h.start>today?h.start:today)
+ const plan=at(h,date),slots=times(h,date)
+ const status=h.stop?'已归档':paused(h,today)?'暂停中':'已坚持 '+h.log.length+' 天'
+ const frequency=label(plan)+(plan.kind===0||slots.length>1?' '+slots.length+' 次':'')
+ const schedule=frequency+'　'+slots.slice(0,2).join(' / ')+(slots.length>2?' …':'')
+ const art=stickers[h.icon],color=art?Object.keys(stickers).indexOf(h.icon):icons.indexOf(h.icon)%5
+ const icon=art?`<svg viewBox="0 0 40 40">${art}</svg>`:h.icon
+ const content=`<i>${icon}</i><span class="habitMeta"><span class="habitName"><strong>${safe(h.name)}</strong><span>${status}</span></span><small>${schedule}</small></span>`
+ const remove=button('remove:'+h.id,'删除','danger')
+ const actions=h.stop?remove:`<button data-a="edit:${h.id}" aria-label="编辑${safe(h.name)}"><svg viewBox="0 0 24 24"><path d="m4 16 12-12q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4"/></svg></button>
+ <details><summary aria-label="更多操作"><svg viewBox="0 0 24 24"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg></summary><div>${button('pause:'+h.id,h.breaks?.some(b=>b[1]>=today)?'恢复':'暂停')}${button('archive:'+h.id,'归档')}${remove}</div></details>`
+ return `<article class="manage tint${color}">${button('info:'+h.id,content,'detail')}<div class="quick">${actions}</div></article>`
+}
 function collection(){
- const total=db.items.flatMap(h=>h.log)
- return '<header class="pin"><h1>习惯清单</h1>'+button('new','＋ 添加','green')+'</header><section class="stats"><div><small>累计坚持</small><b>'+new Set(total).size+'</b> 天</div><div><small>累计打卡</small><b>'+totalTicks(db)+'</b> 次</div></section><h2>我的习惯</h2>'+
- (db.items.filter(h=>!h.removed).sort((a,b)=>Number(!!a.stop)-Number(!!b.stop)||latest(a)[0].localeCompare(latest(b)[0])).map(h=>{
- const actions=h.stop?button('remove:'+h.id,'删除','danger'):
-  button('edit:'+h.id,'编辑')+'<details><summary>更多</summary><div>'+button('pause:'+h.id,h.breaks?.some(b=>b[1]>=today)?'恢复':'暂停')+button('archive:'+h.id,'归档')+button('remove:'+h.id,'删除','danger')+'</div></details>'
- const status=h.stop?'已归档':paused(h,today)?'暂停中':h.log.length+' 天'
- return '<article class="manage">'+button('info:'+h.id,'<i>'+h.icon+'</i><strong>'+safe(h.name)+'</strong><span class="numbers">'+status+'</span>','detail')+'<div class="quick">'+actions+'</div></article>'
- }).join('')||'<section class="empty">从「＋ 添加」开始吧</section>')
+ const habits=db.items.filter(h=>!h.removed).sort((a,b)=>Number(!!a.stop)-Number(!!b.stop)||latest(a)[0].localeCompare(latest(b)[0]))
+ return `<header class="pin"><h1>习惯清单</h1>${button('new','＋ 添加','green')}</header>
+ <div class="stats"><div><small>累计坚持</small><b>${daysTogether()}</b>天</div><div><small>累计打卡</small><b>${totalTicks(db)}</b>次</div></div>
+ <header><h2>我的习惯</h2><small>共 ${habits.length} 项</small></header>`+
+ (habits.map(habitCard).join('')||'<section class="empty">从「＋ 添加」开始吧</section>')
 }
 function render(){
  cleanupAtlas();cleanupAtlas=()=>{}
@@ -206,8 +224,9 @@ function render(){
  $('nav').innerHTML=tabs.map(([id,name,path])=>button('tab:'+id,'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>'+name,id===tab?'active':'')).join('')
  $('nav .active').setAttribute('aria-current','page')
  if(!tab||tab===4){
-  main.innerHTML=tab===4?park():garden()+dayPanel()
-  if(tab===4)mountAtlas()
+  const counts=plantCounts(),coins=wallet(db,counts.reduce((a,b)=>a+b,0))
+  main.innerHTML=garden(counts[db.plant],coins,tab===4)+(tab===4?park(counts,coins):dayPanel())
+  if(tab===4)mountAtlas(counts,coins)
   mountCompanion(main.querySelector('.scene'),db.pet)
  }
  if(tab===1)calendar()
@@ -220,7 +239,7 @@ function preferences(){
  '<h2>数据与备份</h2><section>'+setting('export','导出全部数据','JSON')+setting('import','导入备份','选择文件')+recovery()+
  '</section><p>仅存本机。备份含习惯、打卡、花园、金币和设置。</p>'+
  '<h2>关于应用</h2><section>'+sw('auto','启动时自动检查更新')+
- setting('update','检查更新','v1.6.5')+setting('site','开源项目','GitHub')+'</section>'
+ setting('update','检查更新','v1.6.6')+setting('site','开源项目','GitHub')+'</section>'
 }
 function setting(a,t,v){return button(a,t+'<b>'+v+'</b>','setting')}
 function calendar(){
@@ -240,7 +259,6 @@ dlg.addEventListener('pointerdown',e=>{backdrop=outside(e)})
 dlg.addEventListener('click',e=>{if(backdrop&&outside(e))dlg.close();backdrop=false})
 function popup(html){dlg.innerHTML=html; if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 function confirmBox(title,msg,fn){popup('<h2>'+title+'</h2><p>'+msg+'</p><footer>'+button('close','取消')+button('yes','确认','green')+'</footer>');$('[data-a=yes]').onclick=()=>{dlg.close();fn()}}
-function gaps(h){return performanceOf(h).miss}
 function info(h,month,all=false){
  let stats=performanceOf(h),missing=stats.miss,flex=at(h,today).kind===4
  let first=month||((h.stop&&h.stop<=today?add(h.stop,-1):h.start>today?h.start:today).slice(0,8)+'01')

@@ -13,6 +13,10 @@ for(const id of plantIDs){
  assert(Number.isInteger(prices[id])&&(id===0?prices[id]===0:prices[id]>0))
  for(const [stage,n] of [1,7,21,30].entries()){
   const file=img(p,stage)
+  const [top,base]=p.bounds[stage]
+  assert(top>0&&base>top&&base<960)
+  const [,y,h]=botanical(id,[1,3,5,6][stage]).match(/ y="([^"]+)" width="([^"]+)"/)
+  assert(Math.abs(Number(y)+h*base/960-176)<.01)
   assert(fs.existsSync(dir+'/assets/'+file))
   assert(meadow(3,id,n,false).includes('href="'+file+'"'))
  }

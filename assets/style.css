@@ -86,10 +86,8 @@ article:nth-of-type(3n+2) i{background:#e5f1dc}article:nth-of-type(3n) i{backgro
 .tick,.home .tick{font-size:14px;min-width:64px;min-height:40px;padding:7px 12px;border-radius:22px}
 .finished .tick,.slots .hit,.picker,.summary{background:var(--soft);color:var(--green)}
 .slots button{background:#ffebcb;color:#824920;font-size:14px;min-height:42px}.slots button.hit{color:var(--green);background:var(--soft)}
-.multi .detail b,.numbers{font-size:15px;font-weight:600;white-space:nowrap;color:var(--green)}
-.numbers{margin-left:auto;text-align:right}
-.stats{margin:8px 0 0;padding:17px 0}.stats div{flex:1;padding-left:22px;font-size:14px;color:var(--secondary)}.stats div+div{border-left:1px solid var(--line)}
-.stats b{font-size:28px;color:var(--clay);letter-spacing:0}
+.multi .detail b{font-size:15px;font-weight:600;white-space:nowrap;color:var(--green)}
+
 .empty{text-align:center;background:none;padding:0}.empty p{font-size:14px;text-align:left;margin:0 0 12px}
 .templates{gap:9px}.templates button,.empty .templates button{border-radius:17px;background:var(--paper);font-size:15px;font-weight:600;padding:12px 1px}
 .templates span{font-size:23px;margin-bottom:7px}.templates small,.home .templates small{font-size:12px;color:var(--secondary)}
@@ -121,7 +119,7 @@ dialog .warn{border-radius:10px}.undo,aside{background:#593e31}
  .preferences .setting{padding-inline:12px}dialog{padding:16px}
 }
 
-.preferences section,.stats,.month,article:last-of-type{box-shadow:var(--shade)}
+.preferences section,.month,article:last-of-type{box-shadow:var(--shade)}
 article+article,.preferences .setting+.setting{border-top-style:dashed}
 .tick:not(.finished .tick),.full.green{background:var(--leaf);color:#fff;box-shadow:inset 0 -2px #3f5b3244}
 .templates button:nth-child(1),.templates button:nth-child(6),.templates button:nth-child(8){background:#ffead1}
@@ -129,7 +127,7 @@ article+article,.preferences .setting+.setting{border-top-style:dashed}
 .templates button:nth-child(3),.templates button:nth-child(5),.templates button:nth-child(7){background:#ffe2dc}
 .templates button{box-shadow:inset 0 -2px #96632d12,inset 0 1px #fff9}
 .templates small,.home .templates small{color:#705541}
-.preferences h2:before,.collection h2:before{content:'';display:inline-block;width:10px;height:13px;margin-right:9px;background:#9db773;border-radius:80% 12% 80% 14%;transform:rotate(16deg)}
+.preferences h2:before{content:'';display:inline-block;width:10px;height:13px;margin-right:9px;background:#9db773;border-radius:80% 12% 80% 14%;transform:rotate(16deg)}
 .preferences h2:nth-of-type(2):before{background:#ef9f80}.preferences h2:nth-of-type(3):before{background:#e7a140}
 .pin em{color:var(--clay)}.datebar button:first-child,.datebar button:last-child{color:#85532c}
 nav{padding-inline:6px}nav button{min-width:0}.grid .green{background:var(--leaf)}
@@ -200,7 +198,22 @@ form .typed,form input,form select,button,dialog{font-family:inherit}
 .specimen img{object-fit:cover;object-position:90% center;width:100%;aspect-ratio:1.4}
 #atlas{margin-top:16px;scroll-margin-top:10px}
 .parched{filter:saturate(.58) sepia(.22)}
-.spark,.beforeWater{opacity:0}
+.spark,.beforeWater,.shoot{opacity:0}
+.watering [data-stage="1"] .beforeWater{animation:bury 2s both}
+.watering .huskLeft{animation:crack 1.85s both;--side:-4px;--tilt:-46deg}
+.watering .huskRight{animation:crack 1.85s both;--side:4px;--tilt:46deg}
+.watering .shoot{animation:sprout 2.24s both;stroke-dasharray:1}
+.watering [data-stage="1"] .afterWater{clip-path:var(--opening);animation:none}
+.watering .leafRadius{transform-origin:0 174px;animation:unfurl 2.65s both}
+@keyframes bury{0%,77%{opacity:1}100%{opacity:0}}
+@keyframes crack{0%,68%{transform:none}100%{transform:translateX(var(--side)) rotate(var(--tilt))}}
+@keyframes sprout{0%,59%{stroke-dashoffset:1;opacity:0}63%{opacity:1}80%{stroke-dashoffset:0;opacity:1}99%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes unfurl{
+ 0%,58%{transform:scale(0)}
+ 66%{transform:scale(.12)}
+ 85%{transform:scale(.39)}
+ 100%{transform:scale(1)}
+}
 .watering .spark{animation:dewLight 1.2s ease-out}
 .watering .beforeWater{animation:oldPlant 1.65s both}
 .watering .afterWater{animation:freshPlant 1.65s both}
@@ -220,19 +233,46 @@ form .typed,form input,form select,button,dialog{font-family:inherit}
 .plantDetail .thumb img{aspect-ratio:1;margin-bottom:4px}
 .plantDetail .thumb[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--leaf);color:var(--green)}
 .plantDetail p{font-size:14px;line-height:1.6;margin:12px 0;text-align:left}
-.manage{position:relative;gap:6px;padding:6px 8px}
-.manage .detail{gap:7px}
-.manage .detail i{width:32px;height:32px;font-size:18px}
-.manage strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.manage .numbers{font-size:14px;margin-left:auto;font-weight:400}
-.quick{display:flex;align-items:center;gap:4px}
-.quick button,.quick summary{display:grid;place-items:center;border-radius:12px;font-size:14px;padding:7px;min-height:40px;min-width:42px}
-.quick>button:not(.danger){color:var(--green);background:var(--soft)}
-.quick summary{color:var(--secondary);cursor:pointer}
-.quick details[open]{padding-bottom:46px}
-.manage:has(details[open]){align-items:flex-start}
-.quick:has(details[open]){align-items:flex-start}
-.quick details div{display:flex;gap:6px;position:absolute;right:8px;bottom:6px}
+body:has(.collection){--bg:#fff9f1}
+.collection .pin{height:66px;padding-bottom:14px}
+.collection .pin .green{background:#654434;color:#fffaf3;box-shadow:none}
+.collection h2{font-size:18px;margin:17px 0}
+.collection header small{font-size:13px}
+.stats{padding:4px 0}
+.stats div{flex:1;position:relative;overflow:hidden;border-radius:21px;padding:13px 16px;font-size:14px;background:#ffebbf;color:#8e5426}
+.stats div+div{background:#e5f1d6;color:#4e713e}
+.stats small{color:inherit;margin-bottom:5px}
+.stats b{font-size:30px;line-height:1.32;margin-right:3px}
+.stats div:after{content:'';position:absolute;right:-1px;bottom:-10px;width:44%;height:102px;mix-blend-mode:multiply;background:url(plant_sunflower_s3.jpg) center/contain no-repeat;transform:rotate(12deg)}
+.stats div+div:after{background-image:url(plant_strawberry_s3.jpg)}
+.tint0{--card:#e3f1fc;--accent:#417a99}
+.tint1{--card:#ffeadf;--accent:#ad5943}
+.tint2{--card:#ffefc9;--accent:#9e692a}
+.tint3{--card:#e5f2da;--accent:#56783e}
+.tint4{--card:#eee8fa;--accent:#775999}
+.collection .manage{position:relative;background:var(--card);border:none;box-shadow:none;min-height:89px;border-radius:22px;margin-bottom:10px;padding:11px 6px 11px 11px;gap:2px}
+.manage .detail{gap:9px}
+.manage .detail i{width:47px;height:47px;border-radius:16px;background:#ffffffa8}
+.manage i svg{width:37px;stroke:var(--accent);stroke-width:1.65}
+.habitMeta{flex:1;min-width:0}
+.habitName{display:flex;align-items:center;gap:7px}
+.habitName strong,.habitMeta small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.habitName strong{font-size:17px}
+.habitName span{white-space:nowrap;color:var(--accent);background:#ffffffae;border-radius:16px;font-size:12px;padding:3px 7px}
+.habitMeta small{margin-top:5px;font-size:13px}
+.quick{display:flex;align-items:center}
+.quick>button:not(.danger),.quick summary{display:grid;place-items:center;min-height:44px;width:38px;background:none;color:var(--accent);padding:0;cursor:pointer}
+.quick svg{width:19px}
+.quick summary svg{fill:currentColor;stroke:none}
+.manage:has(details[open]){padding-bottom:58px}
+.quick details div{display:flex;gap:6px;position:absolute;bottom:8px;right:10px}
+.quick details button{font-size:14px;background:#ffffffba}
+@media(max-width:365px){
+ .stats div{padding-inline:12px}.stats b{font-size:26px}
+ .manage .detail{gap:6px}.manage .detail i{height:35px;width:35px;border-radius:12px}.manage i svg{width:30px}
+ .habitName strong{font-size:15px}.habitName span{padding:3px 5px}.habitMeta small{font-size:12px}
+ .quick>button:not(.danger),.quick summary{width:34px}
+}
 dialog form>label:not([hidden]),dialog fieldset label:not(.chip){display:grid;grid-template-columns: minmax(94px,38%) minmax(0,1fr);align-items:center;gap:6px;margin:7px 0}
 dialog form>label,dialog fieldset label:not(.chip),dialog .rowTitle{font-size:15px;font-weight:400;color:#664932}
 dialog .rowTitle{display:block;margin:15px 0 3px}

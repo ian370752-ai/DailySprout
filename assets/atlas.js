@@ -1,8 +1,6 @@
 let cleanupAtlas=()=>{}
-function mountAtlas(){
+function mountAtlas(counts,coins){
   const root=document.getElementById('atlas').attachShadow({mode:'open'})
-  const counts=Array(shop.length).fill(0)
-  for(const h of db.items)for(const id of waters(h))counts[id]++
   root.addEventListener('error',retryPlant,true)
   root.innerHTML=`<style>
   *{box-sizing:border-box}
@@ -33,7 +31,7 @@ function mountAtlas(){
   .matrix-row button{background:transparent;padding:0;font-size:13px}
   @media(max-width:360px){.buy,.tools button{font-size:12px}.tools button{padding:8px 5px}.preview{font-size:15px}}
   </style>
-  <header><h2>草木图鉴</h2><small>已解锁 ${db.owned.filter(isPlant).length} / ${PLANTS.length}　·　${wallet(db)} 金币</small></header>
+  <header><h2>草木图鉴</h2><small>已解锁 ${db.owned.filter(isPlant).length} / ${PLANTS.length}　·　${coins} 金币</small></header>
   <div class="tools"><input id="search" type="search" placeholder="搜索植物" aria-label="搜索植物"><button id="viewBtn">生长矩阵</button><button id="playAll">生长演示</button></div>
   <div id="chips"></div><div id="gallery"></div>`
   const cats=['全部',...new Set(PLANTS.map(p=>p.cat))]

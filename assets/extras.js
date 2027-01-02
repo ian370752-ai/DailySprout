@@ -106,7 +106,7 @@ function permissionGuide(key,unavailable=false){
 }
 function recovery(){return setting('beforeBackup','导入前恢复点','查看 ›')+setting('daily','每日自动备份','查看 ›')}
 function comparison(x){
- const brief=o=>o.items.length+' 个习惯 · '+totalTicks(o)+' 次打卡 · '+wallet(o)+' 金币 · '+o.owned.filter(isPet).length+' 位伙伴 · '+o.owned.filter(isPlant).length+' 种植物'
+ const brief=(o,n=totalTicks(o))=>o.items.length+' 个习惯 · '+n+' 次打卡 · '+wallet(o,n)+' 金币 · '+o.owned.filter(isPet).length+' 位伙伴 · '+o.owned.filter(isPlant).length+' 种植物'
  return '本机　'+(broken?'数据异常':brief(db))+'<br>导入　'+brief(x)+'<br><br>确认后替换全部数据，并保留导入前的恢复点。'
 }
 function syncDevice(){

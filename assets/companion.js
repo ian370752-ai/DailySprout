@@ -111,7 +111,7 @@ function mountCompanion(scene,pet){
   last=ms;c.clearRect(0,0,800,410);c.lineCap='round'
   if(quiet.matches&&!active&&ms-hello>1250)return
   const t=ms/1000
-  const alpha=active?wave(s,.46,.66,2.62,2.78):0
+  const alpha=active?wave(s,.50,.62,2.64,2.75):0
   if(active&&lift.naturalWidth&&alpha<1){
    const w=lift.naturalWidth/2,h=lift.naturalHeight/2
    c.globalAlpha=wave(s,.04,.23,2.99,3.21)
@@ -126,7 +126,7 @@ function mountCompanion(scene,pet){
    if(alpha<1){
     const wash=c.createRadialGradient(500,250,0,500,250,410)
     wash.addColorStop(0,'#ffefb9');wash.addColorStop(1,'#ffeba000')
-    c.globalAlpha=Math.sin(alpha*Math.PI)*.87;c.fillStyle=wash;c.fillRect(0,0,800,410);c.globalAlpha=1
+    c.globalAlpha=Math.sin(alpha*Math.PI)*.24;c.fillStyle=wash;c.fillRect(0,0,800,410);c.globalAlpha=1
    }
    stream(s)
   }
@@ -163,7 +163,7 @@ function celebrate(pet,plant=db.plant,reward=false,forceFloat=false){
  if(forceFloat||!scene||plant!==db.plant||r.bottom<r.height*.75||r.top>innerHeight-r.height*.75){
   const box=document.createElement('section')
   box.className='plot garden-float';box.setAttribute('aria-hidden','true')
-  box.innerHTML=meadow(pet,plant,cycle(plantCount(plant)),thirsty())
+  box.innerHTML=meadow(pet,plant,cycle(plantCounts()[plant]),thirsty())
   document.body.append(box);scene=box.querySelector('.scene');mountCompanion(scene,pet)
   setTimeout(()=>box.remove(),3900)
  }
