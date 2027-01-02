@@ -14,10 +14,13 @@ public class Reminder extends BroadcastReceiver {
   for(int i=0;i<a.length();i++)if(a.get(i).equals(x))return true;
   return false;
  }
+ static boolean expired(JSONObject h,LocalDate d){
+  return !h.isNull("until")&&d.toString().compareTo(h.optString("until"))>0;
+ }
  static boolean due(JSONObject h,LocalDate d)throws JSONException{
   LocalDate start=LocalDate.parse(h.getString("start"));
   JSONArray log=h.getJSONArray("log");
-  if(d.isBefore(start)||!h.isNull("stop")||has(log,d.toString()))return false;
+  if(expired(h,d)||d.isBefore(start)||!h.isNull("stop")||has(log,d.toString()))return false;
   if(resumeDate(h,d)!=null)return false;
   JSONObject p=plan(h,d.toString());
   if(p!=null&&p.has("rule")){
@@ -145,7 +148,7 @@ public class Reminder extends BroadcastReceiver {
     for(int n=0;n<740;n++,d=d.plusDays(1)){
      LocalDate resume;
      while((resume=resumeDate(h,d))!=null)d=resume;
-     if(d.getYear()>2099)break;
+     if(d.getYear()>2099||expired(h,d))break;
      if(d.isAfter(today)&&d.atStartOfDay(zone).toInstant().toEpochMilli()>next)break;
      if(!due(h,d))continue;
      JSONArray a=times(h,d.toString());
@@ -212,6 +215,11 @@ public class Reminder extends BroadcastReceiver {
      if(!r.optString("measure","").isEmpty()){
       if(!h.has("amounts"))h.put("amounts",new JSONObject());
       h.getJSONObject("amounts").put(d+"/"+parts[2],r.getInt("target"));
+     }
+     int reward=h.optInt("reward",5);
+     if(reward!=5){
+      if(!h.has("rewards"))h.put("rewards",new JSONObject());
+      h.getJSONObject("rewards").put(d+"/"+parts[2],reward);
      }
      boolean full=true;
      if(slots.length()==1)water.put(d,plant);

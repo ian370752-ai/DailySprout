@@ -11,6 +11,10 @@ function botanical(i,stage){
  return `<g class="plantArt" filter="url(#paperKey)"><image x="${-size/2}" y="${176-size*base/960}" width="${size}" height="${size}" href="${img(p,art)}"/></g>`
 }
 let sceneNumber=0
+function ornament(i){
+ const ornaments=['',range(13).map(k=>`<path d="M${k*14-15} 169v-28l5-4 5 4v28" fill="#e0ad73" stroke="#9b6547"/>`).join('')+'<path d="M0 152H175" stroke="#ae714b" stroke-width="4"/>','<path d="M46 90v77" stroke="#94633d" stroke-width="3"/><g transform="translate(46 90)"><g class="mill">'+range(4).map(k=>`<path transform="rotate(${k*90})" d="M0 0L-10-21H10Z" fill="${k%2?'#f99175':'#ffe198'}"/>`).join('')+'</g></g>','<path d="M0 20Q100 54 192 0" fill="none" stroke="#743f34"/>'+range(9).map(k=>`<circle cx="${k*18}" cy="${23+5.8*k-.75*k*k}" r="4" fill="#fffbb2"/>`).join('')]
+ return ornaments[i]
+}
 function meadow(pet,i,n,weak){
  // The floating celebration can coexist with a second garden.
  const clip='leafOpening'+(++sceneNumber)
@@ -34,8 +38,7 @@ function meadow(pet,i,n,weak){
  const pollen=range(20).map(k=>`<g transform="translate(${(k*83)%390} ${90+(k*51)%104})"><circle class="dust" style="animation-delay:-${k*.54}s" r="${k%4+2}" fill="url(#glint)"/></g>`).join('')
  const season=Math.floor(((new Date().getMonth()+1)%12)/3),hour=new Date().getHours()
  const sky=hour<6||hour>=20?'#28337666':hour>=17?'#ff864021':'#fff4ba0d'
- const ornaments=['',range(13).map(k=>`<path d="M${k*14-15} 169v-28l5-4 5 4v28" fill="#e0ad73" stroke="#9b6547"/>`).join('')+'<path d="M0 152H175" stroke="#ae714b" stroke-width="4"/>','<path d="M46 90v77" stroke="#94633d" stroke-width="3"/><g transform="translate(46 90)"><g class="mill">'+range(4).map(k=>`<path transform="rotate(${k*90})" d="M0 0L-10-21H10Z" fill="${k%2?'#f99175':'#ffe198'}"/>`).join('')+'</g></g>','<path d="M0 20Q100 54 192 0" fill="none" stroke="#743f34"/>'+range(9).map(k=>`<circle cx="${k*18}" cy="${23+5.8*k-.75*k*k}" r="4" fill="#fffbb2"/>`).join('')]
- return `<svg class="scene" style="--opening:url(#${clip});background-image:url('pet${pet}.png')" viewBox="0 0 400 205" role="img" aria-label="${shop[pet]}和${shop[i]}">${defs}<rect width="400" height="205" fill="${sky}"/>${ornaments[db.decor||0]}
+ return `<svg class="scene" style="--opening:url(#${clip});background-image:url('${petImage(pet)}')" viewBox="0 0 400 205" role="img" aria-label="${shop[pet]}和${shop[i]}">${defs}<rect width="400" height="205" fill="${sky}"/>${ornament(db.decor||0)}
  ${range(9).map(k=>`<g transform="translate(${(k*47)%394} ${20+k*13})"><ellipse class="dust" rx="2.7" ry="${season?1.4:2.7}" fill="${['#fff','#ffbfd5','#fff686','#df7945'][season]}" style="animation-delay:-${k*.52}s"/></g>`).join('')}
  <ellipse cx="113" cy="175" rx="40" ry="8" fill="url(#ground)"/>
  <g transform="translate(113 0)" data-stage="${stage}" class="${weak?'parched':''}">

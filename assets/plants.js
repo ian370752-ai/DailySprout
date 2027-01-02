@@ -45,9 +45,11 @@ const PLANTS=[
   const img=(p,s)=>`plant_${p.id}_s${s}.jpg`;
 
 // Persisted IDs 3–6 belong to companions. Keep the atlas order append-only.
-const plantIDs=PLANTS.map((p,n)=>n<3?n:n+4)
+const plantIDs=PLANTS.map((p,n)=>n<3?n:n<40?n+4:n+13)
 const isPlant=id=>plantIDs.includes(id)
-const isPet=id=>[3,4,5,6].includes(id)
+const petIDs=[3,4,5,6,44,45,46,47,48,49,50,51,52]
+const isPet=id=>petIDs.includes(id)
+const petImage=(id,pose='')=>'pet'+id+pose+(id<7?'.png':'.webp')
 const species=id=>PLANTS[plantIDs.indexOf(id)]
 
 // Android can fail to resolve a local file in either HTML or an SVG scene.

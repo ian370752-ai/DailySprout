@@ -8,7 +8,7 @@ function agenda(items,d){
 }
 function performanceOf(h){
  let monthMiss=0,miss=[],run=0,best=0,late=new Map(),done=new Set(h.log),points=[],since=add(today,-29)
- for(let d=h.start;d<=today&&(!h.stop||d<h.stop);d=add(d,1)){
+ for(let d=h.start;d<=today&&!expired(h,d)&&(!h.stop||d<h.stop);d=add(d,1)){
   const a=at(h,d),quota=a.kind===4
   if(deferred(h,d)||paused(h,d))continue
   if(quota){
@@ -34,10 +34,18 @@ function report(h,r,open){
  const actions=h.removed?'<small>已移出清单</small>':'<div class="habitActions">'+
  (h.stop?'<small>已归档</small>':button('edit:'+h.id,'编辑','green')+button('archive:'+h.id,'归档'))+
  button('remove:'+h.id,'删除','danger')+(h.stop?'':button('pause:'+h.id,until?'恢复':'暂停'))+'</div>'
- return actions+'<small>'+h.start+' 开始 · '+label(at(h,today))+' · '+times(h,today).join(' / ')+'</small>'+
+ const totals=new Map()
+ for(const [key,n] of Object.entries(h.amounts||{})){
+  const u=at(h,key.slice(0,10)).measure
+  totals.set(u,(totals.get(u)||0)+n)
+ }
+ const current=at(h,today)
+ if(current.measure&&!totals.has(current.measure))totals.set(current.measure,0)
+ return actions+'<small>'+h.start+' 开始'+(h.until?' · '+h.until+' 结束':'')+' · '+label(at(h,today))+' · '+times(h,today).join(' / ')+'</small>'+
  (until&&!h.stop?'<small>'+until[0]+' 起暂停'+(until[1]==='2099-12-31'?'，手动恢复':'至 '+until[1])+'</small>':'')+
- (h.plans||[]).filter(p=>p.from>today).map(p=>'<small>'+p.from+' 起 · '+label(at(h,p.from))+' '+p.times.join(' / ')+'</small>').join('')+
+ (h.plans||[]).filter(p=>p.from>today&&!expired(h,p.from)).map(p=>'<small>'+p.from+' 起 · '+label(at(h,p.from))+' '+p.times.join(' / ')+'</small>').join('')+
  '<section class="metrics"><div class="counts">'+metric('当前连续',r.run,unit)+metric('最长连续',r.best,unit)+metric('累计打卡',waters(h).length)+'</div>'+
+ [...totals].map(([u,n])=>'<p class="totalAmount">'+(u==='分钟'?'累计时长':'累计记录')+'　<strong>'+n+' '+u+'</strong>'+(current.measure===u?' · 每次目标 '+current.target+' '+u:'')+'</p>').join('')+
  '<details class="moreStats" '+(open?'open':'')+'><summary>近 7 天、30 天与本月漏打</summary><div class="counts">'+metric('近 7 天打卡',ticks(7))+metric('近 30 天打卡',ticks(30))+metric('本月漏打',r.monthMiss)+'</div>'+
  '<small>累计坚持 '+h.log.length+' 天 · 易漏时段 '+r.late+'</small><small>完成率　近 7 天 '+r.week+' · 近 30 天 '+r.month+'</small></details></section>'
 }
@@ -61,17 +69,17 @@ function effectiveField(h){
 }
 function moreFields(h){
  const opt=(v,label,selected)=>'<option value="'+v+'" '+(selected===v?'selected':'')+'>'+label+'</option>'
- return  '<label>每次目标<select name="measure">'+['','毫升','分钟','步','页','次','公里'].map(v=>opt(v,v||'直接打卡',h.measure)).join('')+'</select></label><label id="targetBox">目标数值<input name="target" type="number" min="1" max="1000000" value="'+(h.target||1)+'"></label><label>浇给哪一盆<select name="bind">'+opt('','当前植物',h.bind)+db.owned.filter(isPlant).map(i=>opt(i,shop[i],h.bind)).join('')+'</select></label>'
+ return '<label>每次奖励（金币）<input name="reward" type="number" inputmode="numeric" required min="0" max="9999" value="'+(h.reward??5)+'"></label><label>每次目标<select name="measure">'+['','毫升','分钟','步','页','次','公里'].map(v=>opt(v,v||'直接打卡',h.measure)).join('')+'</select></label><label id="targetBox">目标数值<input name="target" type="number" min="1" max="1000000" value="'+(h.target||1)+'"></label><label>浇给哪一盆<select name="bind">'+opt('','当前植物',h.bind)+db.owned.filter(isPlant).map(i=>opt(i,shop[i],h.bind)).join('')+'</select></label>'
 }
 function quantity(h,d,t){return h.measure?' · '+(h.amounts?.[d+'/'+t]||0)+'/'+h.target+h.measure:''}
 function measureEntry(h,r,key,complete){
- const old=h.amounts?.[key]||0,left=r.target-old
- popup('<h2>'+safe(h.name)+'</h2><p>'+key+' · 还差 '+left+r.measure+'</p><input id="amount" type="number" min="1" max="'+left+'" value="'+left+'"><footer>'+button('close','取消')+button('amount','记录','green')+'</footer>')
+ const old=h.amounts?.[key]||0,left=r.target-old,max=r.measure==='分钟'?1000000-old:left
+ popup('<h2>'+safe(h.name)+'</h2><p>'+key+' · 还差 '+left+r.measure+(r.measure==='分钟'?'，可超额记录':'')+'</p><input id="amount" type="number" min="1" max="'+max+'" value="'+left+'"><footer>'+button('close','取消')+button('amount','记录','green')+'</footer>')
  $('[data-a=amount]').onclick=()=>{
   let n=+$('#amount').value
-  if(!Number.isInteger(n)||n<1||n>left)return toast('请输入 1 至 '+left+' 的整数')
+  if(!Number.isInteger(n)||n<1||n>max)return toast('请输入 1 至 '+max+' 的整数')
   ;(h.amounts??={})[key]=old+n
-  if(n===left)complete();else if(save())toast('已记录 '+n+r.measure)
+  if(n>=left)complete();else if(save())toast('已记录 '+n+r.measure)
  }
 }
 const permissionNames={startup:'自启动',battery:'应用耗电管理'}
@@ -149,7 +157,7 @@ function extra(cmd,id,s,h){
   return popup('<header><h2>'+card.textContent+'</h2>'+button('close','关闭')+'</header>'+postcard(+id))
  }
  case 'park':tab=4;render();window.scrollTo(0,0);break
- case 'decor':if(+id<=unlocks()){db.decor=+id;save()}else toast('多坚持几天就能解锁啦');break
- case 'pet':main.querySelector('.scene').playHello?.();if(daysTogether()>=7){const plot=main.querySelector('.plot');plot.classList.remove('bond');plot.getBoundingClientRect();plot.classList.add('bond')};toast(['小兔子竖起耳朵听你说话','橘子猫发出呼噜声','小熊想给你一个拥抱','狐狸开心地摇了摇尾巴'][db.pet-3]);break
+ case 'decor':if(+id<=unlocks()){db.decor=+id;if(save())toast('已使用'+decor[id])}else toast('亲密度达到 '+milestones[id-1]+' 点即可解锁');break
+ case 'pet':main.querySelector('.scene').playHello?.();if(daysTogether()>=7){const plot=main.querySelector('.plot');plot.classList.remove('bond');plot.getBoundingClientRect();plot.classList.add('bond')};toast(['小兔子竖起耳朵听你说话','橘子猫发出呼噜声','小熊想给你一个拥抱','狐狸开心地摇了摇尾巴'][db.pet-3]||shop[db.pet]+'蹭了蹭你的手心');break
  }
 }

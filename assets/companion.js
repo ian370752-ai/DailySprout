@@ -11,6 +11,14 @@ const actors={
  5:{eye:[517,159,11,8,.76],hold:[504,161,11,9,.65],lid:'#a65b2c'},
  6:{eye:[490,180,8,6,.27],hold:[498,166,9,8,.32],lid:'#d98b3d'}
 }
+// Eye centers and spout positions on the 800 × 410 canvas.
+;[
+ [448,174,441,183,301,318,'#bc652a'],[452,175,438,178,301,317,'#473128'],
+ [446,177,431,186,300,310,'#eead63'],[494,192,494,202,368,312,'#f3cdab'],
+ [525,164,515,182,365,313,'#f4cead'],[522,154,508,163,364,305,'#ffc24c'],
+ [471,168,493,168,325,300,'#bd6728'],[483,146,486,158,316,311,'#dfa464'],
+ [480,161,486,174,320,305,'#f4b294']
+].forEach(([x,y,a,b,sx,sy,lid],i)=>actors[44+i]={eye:[x,y,10,10,0],hold:[a,b,9,9,0],sx,sy,lid})
 const ease=x=>(x=Math.min(1,Math.max(0,x)),x*x*(3-2*x))
 const wave=(s,a,b,c,d)=>ease((s-a)/(b-a))-ease((s-c)/(d-c))
 function mountCompanion(scene,pet){
@@ -22,6 +30,13 @@ function mountCompanion(scene,pet){
  scene.before(canvas)
  const c=canvas.getContext('2d'),actor=actors[pet]
 
+ const pose=suffix=>{const img=new Image();img.src=petImage(pet,suffix);return img}
+ const raised=actor.sx?pose('-lift'):lift,pouring=actor.sx?pose('-pour'):wateringArt
+ function paint(img){
+  if(actor.sx)return c.drawImage(img,0,0,800,410)
+  const w=img.naturalWidth/2,h=img.naturalHeight/2
+  c.drawImage(img,(pet-3)%2*w+1,pet>=5?h+1:1,w-2,h-2,0,0,800,410)
+ }
  let start=-10000,last=-1000,hello=-10000,frame
  function wake(){if(!frame)frame=requestAnimationFrame(draw)}
  scene.playHello=()=>{hello=performance.now();wake()}
@@ -92,8 +107,8 @@ function mountCompanion(scene,pet){
     const released=.65+j*.018+hole*.005,age=s-released
     if(age<0||age>.65)continue
     const speed=wave(released,.61,.84,2,2.29)
-    const x=336+hole*6,y=284-hole*6
-    const vx=-169-speed*51+hole*11+5*Math.sin(j*.4+hole),vy=-77+hole*13+5*Math.cos(j*.41)
+    const x=(actor.sx||336)+hole*6,y=(actor.sy||284)-hole*6
+    const vx=(actor.sx?(198-x)/.5:-169)-speed*51+hole*11+5*Math.sin(j*.4+hole),vy=-77+hole*13+5*Math.cos(j*.41)
     const u=x+vx*age,v=y+vy*age+410*age*age
     if(v<349){
      const angle=Math.atan2(-vx,vy+820*age)
@@ -112,16 +127,14 @@ function mountCompanion(scene,pet){
   if(quiet.matches&&!active&&ms-hello>1250)return
   const t=ms/1000
   const alpha=active?wave(s,.50,.62,2.64,2.75):0
-  if(active&&lift.naturalWidth&&alpha<1){
-   const w=lift.naturalWidth/2,h=lift.naturalHeight/2
+  if(active&&raised.naturalWidth&&alpha<1){
    c.globalAlpha=wave(s,.04,.23,2.99,3.21)
-   c.drawImage(lift,(pet-3)%2*w+1,pet>=5?h+1:1,w-2,h-2,0,0,800,410)
+   paint(raised)
    c.globalAlpha=1
   }
-  if(alpha>0&&wateringArt.naturalWidth){
-   const w=wateringArt.naturalWidth/2,h=wateringArt.naturalHeight/2
+  if(alpha>0&&pouring.naturalWidth){
    c.globalAlpha=alpha
-   c.drawImage(wateringArt,(pet-3)%2*w+1,pet>=5?h+1:1,w-2,h-2,0,0,800,410)
+   paint(pouring)
    c.globalAlpha=1
    if(alpha<1){
     const wash=c.createRadialGradient(500,250,0,500,250,410)
@@ -144,8 +157,8 @@ function mountCompanion(scene,pet){
  draw(performance.now())
  scene.playPour=()=>{
   const begin=()=>{if(canvas.isConnected){start=performance.now();wake();scene.classList.remove('watering');scene.getBoundingClientRect();scene.classList.add('watering')}}
-  if(wateringArt.naturalWidth)begin()
-  else wateringArt.addEventListener('load',begin,{once:true})
+  if(pouring.naturalWidth)begin()
+  else pouring.addEventListener('load',begin,{once:true})
  }
 }
 function celebrate(pet,plant=db.plant,reward=false,forceFloat=false){

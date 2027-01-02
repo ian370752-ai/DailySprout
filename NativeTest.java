@@ -27,6 +27,9 @@ public class NativeTest {
   h.put("kind",0).put("breaks",new JSONArray("[['2027-01-10','2027-01-10']]"));
   assert !Reminder.due(h,LocalDate.parse("2027-01-10"));
   assert Reminder.due(h,LocalDate.parse("2027-01-11"));
+  h.put("until","2027-01-11");
+  assert Reminder.due(h,LocalDate.parse("2027-01-11"));
+  assert !Reminder.due(h,LocalDate.parse("2027-01-12"));
   System.out.println("Native schedule OK");
  }
 }
