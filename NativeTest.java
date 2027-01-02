@@ -24,6 +24,10 @@ public class NativeTest {
   assert Reminder.due(h,LocalDate.parse("2027-01-01"));
   assert !Reminder.due(h,LocalDate.parse("2027-01-02"));
   assert Reminder.due(h,LocalDate.parse("2027-01-03"));
-  System.out.println("Native schedule OK");
+  assert Main.apkUrl("v1.6.7").equals("https://github.com/ian370752-ai/DailySprout/releases/download/v1.6.7/DailySprout-v1.6.7.apk");
+  for(String invalid:new String[]{null,"","1.6.7","v1.6.7/other","v1.6.7?url=foo"}){
+   try{Main.apkUrl(invalid);throw new AssertionError(invalid);}catch(IllegalArgumentException expected){}
+  }
+  System.out.println("Native schedule and APK URL OK");
  }
 }

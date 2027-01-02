@@ -97,6 +97,10 @@ public class Main extends Activity {
    js(startup?"permissionGuide('startup',true)":"permissionGuide('battery',true)");
   });
  }
+ static String apkUrl(String tag){
+  if(tag==null||!tag.matches("v[0-9]{1,5}([.][0-9]{1,5}){2}"))throw new IllegalArgumentException();
+  return REPO+"/releases/download/"+tag+"/DailySprout-"+tag+".apk";
+ }
  public class Bridge{
   @JavascriptInterface public String plantImage(String name){
    if(name==null||!name.matches("plant_[a-z]{1,24}_s[0-3][.]jpg"))return "";
@@ -182,7 +186,26 @@ public class Main extends Activity {
    }).start();
   }
   @JavascriptInterface public void download(String tag){
-   if(tag.matches("v[0-9]{1,5}([.][0-9]{1,5}){2}"))launch(new Intent(Intent.ACTION_VIEW,Uri.parse(REPO+"/releases/download/"+tag+"/DailySprout-"+tag+".apk")),-1);
+   try{
+    String url=apkUrl(tag),title="今天也浇水了 "+tag;
+    DownloadManager dm=getSystemService(DownloadManager.class);
+    int active=DownloadManager.STATUS_PENDING|DownloadManager.STATUS_RUNNING|DownloadManager.STATUS_PAUSED;
+    try(android.database.Cursor jobs=dm.query(new DownloadManager.Query().setFilterByStatus(active))){
+     while(jobs!=null&&jobs.moveToNext()){
+      if(title.equals(jobs.getString(jobs.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE)))){
+       message("已在下载队列中，请查看系统通知");return;
+      }
+     }
+    }
+    DownloadManager.Request request=new DownloadManager.Request(Uri.parse(url))
+     .setTitle(title).setMimeType("application/vnd.android.package-archive")
+     .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+    // Older devices use the system download cache without requesting storage access.
+    if(Build.VERSION.SDK_INT>=29)request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
+     "DailySprout-"+tag+"-"+System.currentTimeMillis()+".apk");
+    if(dm.enqueue(request)<0)throw new IllegalStateException();
+    message("已开始下载，完成后点系统通知安装");
+   }catch(RuntimeException e){message("无法开始下载，请检查系统下载管理器是否已启用");}
   }
  }
 }

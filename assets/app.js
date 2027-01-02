@@ -239,7 +239,7 @@ function preferences(){
  '<h2>数据与备份</h2><section>'+setting('export','导出全部数据','JSON')+setting('import','导入备份','选择文件')+recovery()+
  '</section><p>仅存本机。备份含习惯、打卡、花园、金币和设置。</p>'+
  '<h2>关于应用</h2><section>'+sw('auto','启动时自动检查更新')+
- setting('update','检查更新','v1.6.6')+setting('site','开源项目','GitHub')+'</section>'
+ setting('update','检查更新','v1.6.7')+setting('site','开源项目','GitHub')+'</section>'
 }
 function setting(a,t,v){return button(a,t+'<b>'+v+'</b>','setting')}
 function calendar(){
@@ -258,7 +258,7 @@ let backdrop=false
 dlg.addEventListener('pointerdown',e=>{backdrop=outside(e)})
 dlg.addEventListener('click',e=>{if(backdrop&&outside(e))dlg.close();backdrop=false})
 function popup(html){dlg.innerHTML=html; if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
-function confirmBox(title,msg,fn){popup('<h2>'+title+'</h2><p>'+msg+'</p><footer>'+button('close','取消')+button('yes','确认','green')+'</footer>');$('[data-a=yes]').onclick=()=>{dlg.close();fn()}}
+function confirmBox(title,msg,fn,action='确认'){popup('<h2>'+title+'</h2><p>'+msg+'</p><footer>'+button('close','取消')+button('yes',action,'green')+'</footer>');$('[data-a=yes]').onclick=()=>{dlg.close();fn()}}
 function info(h,month,all=false){
  let stats=performanceOf(h),missing=stats.miss,flex=at(h,today).kind===4
  let first=month||((h.stop&&h.stop<=today?add(h.stop,-1):h.start>today?h.start:today).slice(0,8)+'01')
@@ -443,7 +443,7 @@ function restore(str){
 function updateResult(version,manual){
  if(version==='error'){if(manual)toast('检查失败，请稍后重试');return}
  if(!version){if(manual)toast('已是最新版本');return}
- if(!dlg.open)confirmBox('发现新版 '+safe(version),'前往 GitHub 下载 APK，下载后打开文件确认安装。',()=>host.download(version))
+ if(!dlg.open)confirmBox('发现新版 '+safe(version),'将使用系统下载管理器下载 APK。完成后点下载通知，按系统提示安装。',()=>host.download(version),'立即下载')
 }
 function back(){if(dlg.open)dlg.close();else if(tab){tab=0;render()}else return false;return true}
 document.addEventListener('click',ev=>{
