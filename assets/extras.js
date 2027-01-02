@@ -10,7 +10,7 @@ function performanceOf(h){
  let monthMiss=0,miss=[],run=0,best=0,late=new Map(),done=new Set(h.log),points=[],since=add(today,-29)
  for(let d=h.start;d<=today&&(!h.stop||d<h.stop);d=add(d,1)){
   const a=at(h,d),quota=a.kind===4
-  if(paused(h,d))continue
+  if(deferred(h,d)||paused(h,d))continue
   if(quota){
    if(period(a,d)===period(a,add(d,1)))continue
   }else if(!due(h,d))continue
@@ -53,11 +53,15 @@ function pause(h){
   ;(h.breaks??=[]).push([a,end]);save()
  })
 }
-function moreFields(h,locked){
+function effectiveField(h){
+ if(!h)return ''
  const from=[h.start,h.water[today]!=null||Object.keys(h.amounts||{}).some(k=>k.startsWith(today))?add(today,1):today].sort().pop()
+ const last=h.plans?.slice(-1)[0]?.from
+ return '<label>新计划生效日<input type="date" name="effective" required min="'+from+'" max="2099-12-31" value="'+(last>from?last:from)+'"></label><small>推迟生效日，期间不安排、不提醒、不计漏打。已记录的日期保留。</small>'
+}
+function moreFields(h){
  const opt=(v,label,selected)=>'<option value="'+v+'" '+(selected===v?'selected':'')+'>'+label+'</option>'
- return (locked?'<label>新计划生效日<input type="date" name="effective" required min="'+from+'" value="'+(h.plans?.slice(-1)[0]?.from>from?h.plans.slice(-1)[0].from:from)+'"></label>':'')+
- '<label>每次目标<select name="measure">'+['','毫升','分钟','步','页','次','公里'].map(v=>opt(v,v||'直接打卡',h.measure)).join('')+'</select></label><label id="targetBox">目标数值<input name="target" type="number" min="1" max="1000000" value="'+(h.target||1)+'"></label><label>浇给哪一盆<select name="bind">'+opt('','当前植物',h.bind)+db.owned.filter(i=>i<3).map(i=>opt(i,shop[i],h.bind)).join('')+'</select></label>'
+ return  '<label>每次目标<select name="measure">'+['','毫升','分钟','步','页','次','公里'].map(v=>opt(v,v||'直接打卡',h.measure)).join('')+'</select></label><label id="targetBox">目标数值<input name="target" type="number" min="1" max="1000000" value="'+(h.target||1)+'"></label><label>浇给哪一盆<select name="bind">'+opt('','当前植物',h.bind)+db.owned.filter(i=>i<3).map(i=>opt(i,shop[i],h.bind)).join('')+'</select></label>'
 }
 function quantity(h,d,t){return h.measure?' · '+(h.amounts?.[d+'/'+t]||0)+'/'+h.target+h.measure:''}
 function measureEntry(h,r,key,complete){

@@ -186,3 +186,36 @@ form .typed,form input,form select,button,dialog{font-family:inherit}
 .sample>div+div>span:last-child{color:#63834a;font-size:22px}
 .demoSwitch{display:block;background:#819f61;border-radius:20px;width:43px;padding:3px}
 .demoSwitch:after{content:'';display:block;background:white;border-radius:50%;width:19px;height:19px;margin-left:auto}
+
+.brand{gap:6px}.brand h1{margin-right:auto}
+.brand .coins{font-size:15px;background:#ffe4a4;padding:8px 12px;color:#79431d}
+.brand .coins span{padding:0;margin:0;border:0;font-size:17px}
+.brand .fold{font-size:13px;padding:7px 1px;background:none;box-shadow:none;color:#83684e}
+.park p,.bondInfo{font-size:14px;line-height:1.55;margin:7px 3px;color:#7e6248}
+.bondInfo summary{color:#547242}#catalog{margin-top:18px;scroll-margin-top:10px}
+#catalog h2{margin:0}#catalog header b{color:#955319;font-size:16px}
+#catalog h3{font-size:17px;margin:15px 0 9px}
+.plants,.pets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pets{grid-template-columns:repeat(2,minmax(0,1fr))}
+.specimen{background:var(--paper);display:flex;flex-direction:column;align-items:stretch;text-align:center;overflow:hidden;border-radius:17px;box-shadow:var(--shade);gap:6px}
+.specimen img{object-fit:cover;object-position:90% center;width:100%;aspect-ratio:1.4}
+.specimen svg{width:100%;height:auto;fill:initial;stroke:none;background:linear-gradient(#fce2ca,#fff4db 70%,#e6ebc8)}
+.specimen:nth-child(2) svg{background:linear-gradient(#d9eced,#f8f5d1)}
+.specimen small{font-size:12px;line-height:1.4;padding:0 4px;flex:1}
+.specimen button,.specimen>span{font-size:13px;padding:9px 1px;margin:0 5px 6px;min-height:40px;display:grid;place-content:center}
+.specimen>span{color:#547242}.unlock{background:#ffe0a2;color:#723e1a}
+.manage{display:block}.manage .detail{width:100%}.quick{display:flex;justify-content:flex-end;align-items:flex-start;gap:8px;margin-top:6px}
+.quick button,.quick summary{border-radius:12px;font-size:14px;padding:9px 15px;font-weight:400;min-height:38px}
+.quick>button:not(.danger){color:#47643b;background:#e5eed8}
+.quick details div{display:flex;gap:6px}.quick summary{text-align:right;color:#795d42}
+.quick details button{padding-inline:9px}
+dialog form>label:not([hidden]),dialog fieldset label:not(.chip){display:grid;grid-template-columns: minmax(94px,38%) minmax(0,1fr);align-items:center;gap:6px;margin:7px 0}
+dialog form>label,dialog fieldset label:not(.chip),dialog .rowTitle{font-size:15px;font-weight:400;color:#664932}
+dialog .rowTitle{display:block;margin:15px 0 3px}
+dialog form>label input,dialog form select,dialog fieldset input:not([type=checkbox]){min-width:0;margin:0;padding-inline:8px;font-size:15px;font-weight:400;color:var(--ink)}
+dialog form>label input[type=date]{text-align:right}
+dialog form small{font-size:13px;line-height:1.5}
+@media(max-width:355px){.brand .coins{padding-inline:7px}.brand .fold{font-size:12px}.plants{gap:4px}.specimen button{font-size:12px}.quick details button{padding-inline:6px}}
+
+.brand .fold svg{display:inline-block;vertical-align:middle;margin:0 0 0 2px;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+@media(max-width:355px){.brand{gap:4px}.brand .coins{font-size:13px}.brand .coins span{font-size:15px}}

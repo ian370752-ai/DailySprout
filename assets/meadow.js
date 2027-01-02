@@ -1,5 +1,5 @@
 // Fixed botanical geometry keeps each leaf attached to its stem during gusts.
-function meadow(pet,i,n,weak){
+function meadow(pet,i,n,weak,portrait=false){
  const stage=n>=21?4:n>=14?3:n>=3?2:n?1:0
  const y=[170,144,n>=7?95:116,89,75][stage]
  const palettes=[['#fffdf0','#ffdda2','#d89264'],['#fff88b','#ffac20','#ac4a17'],['#ffc396','#f54731','#8d1926']]
@@ -23,6 +23,10 @@ function meadow(pet,i,n,weak){
   const h=160-(k-1)*(151-y)/Math.max(1,stage)
   return `<g transform="translate(${-4*Math.sin((168-h)/(168-y)*Math.PI)} ${h}) scale(${(k%2?-1:1)*(.99-.07*k)} ${.97-.06*k}) rotate(${10*Math.sin(k*7)})"><g class="unfold"><use href="#blade"/></g></g>`
  }).join('')
+ if(portrait){
+  const art=defs+'<path d="M0 101Q-7 44 0 0" stroke="#75834a" stroke-width="4" fill="none"/><use href="#blade" transform="translate(-2 72) scale(-1.2 1.3)"/><use href="#blade" transform="translate(-2 53) scale(1.25)"/>'+bloom
+  return '<svg viewBox="-68 -45 136 130" aria-hidden="true">'+art.replace(/(id="|href="#|url\(#)/g,'$1plant'+i)+'</svg>'
+ }
  const grass=range(23).map(k=>{
   const x=k<10?k*5:55+(k-10)*9,h=k<10?22+32*Math.sin(k*7)**2:9+13*Math.sin(k)**2
   return `<g transform="translate(${x} ${k<10?210:187+Math.sin(k)*5})"><g class="reed" style="animation-delay:-${k*.21}s"><path d="M0 0Q-3 -8 5 -${h}" stroke="#8d602f" stroke-width=".85" fill="none"/><ellipse cx="5" cy="-${h}" rx="1.5" ry="4" fill="${k%3?'#ffdc73':'#fff6cb'}" transform="rotate(20 5 -${h})"/></g></g>`

@@ -40,6 +40,7 @@ function times(h,s){
 const waters=h=>Object.values(h.water).flat().filter(v=>v!=null)
 const totalTicks=x=>x.items.reduce((a,h)=>a+waters(h).length,0)
 const latest=h=>h.plans?.length?h.plans[h.plans.length-1].times:[h.time]
+const deferred=(h,s)=>h.plans?.some(p=>p.skipFrom<=s&&s<p.from)
 const paused=(h,s)=>h.breaks?.some(([a,b])=>s>=a&&s<=b)
 const keys='kind days dates gap mode nth dow unit goal measure target'.split(' ')
 function rule(h){return Object.fromEntries(keys.map(k=>[k,h[k]]))}
@@ -81,6 +82,7 @@ function validate(x){
   for(let plan of h.plans){
    let a=plan.times
    if(!validDate(plan.from)||plan.from<=previous||!Array.isArray(a)||!a.length||a.length>24||!a.every((v,i)=>isTime(v)&&(!i||v>a[i-1])))throw Error()
+   if(plan.skipFrom!==undefined&&(!validDate(plan.skipFrom)||plan.skipFrom>=plan.from||Object.keys(h.amounts||{}).some(k=>k.slice(0,10)>=plan.skipFrom&&k.slice(0,10)<plan.from)))throw Error()
    if(plan.rule!==undefined){
     if(Object.keys(plan.rule).some(k=>!keys.includes(k))||!validDate(plan.anchor))throw Error()
     validRule(plan.rule)
@@ -97,7 +99,7 @@ function period(h,s){return h.unit==='week'?add(s,-day(s)):s.slice(0,8)+'01'}
 function count(h,s){let p=period(h,s);return h.log.filter(t=>t>=p&&t<=s).length}
 function due(h,s){
  h=at(h,s)
- if(paused(h,s)||s<h.start||h.stop&&s>=h.stop)return false
+ if(deferred(h,s)||paused(h,s)||s<h.start||h.stop&&s>=h.stop)return false
  let n=+s.slice(-2)
  switch(h.kind){
  case 0:return true
@@ -184,8 +186,13 @@ function collection(){
  const total=db.items.flatMap(h=>h.log)
  return '<header class="pin"><h1>习惯清单</h1>'+button('new','＋ 添加','green')+'</header><section class="stats"><div><small>累计坚持</small><b>'+new Set(total).size+'</b> 天</div><div><small>累计打卡</small><b>'+totalTicks(db)+'</b> 次</div></section><h2>我的习惯</h2>'+
  (db.items.filter(h=>!h.removed).sort((a,b)=>Number(!!a.stop)-Number(!!b.stop)||latest(a)[0].localeCompare(latest(b)[0])).map(h=>{
- h=at(h,today);let misses=gaps(get(h.id)).length
- return '<article>'+button('info:'+h.id,'<i>'+h.icon+'</i><span><strong>'+safe(h.name)+'</strong><small>'+(h.stop?'已归档 · ':paused(h,today)?'暂停中 · ':'')+(times(h,today).length>1?label(h)+' · '+times(h,today).length+' 次':times(h,today)[0]+' · '+label(h))+'</small></span><span class="numbers">'+h.log.length+' 天 ›<small>'+(h.kind===4?'未达标 '+misses+' 期':'漏打 '+misses+' 天')+'</small></span>','detail')+'</article>'
+ const start=h.plans?.find(p=>p.skipFrom<=today&&p.from>today)?.from||h.start
+ const dayOf=start>today?start:today
+ const actions=h.stop?button('remove:'+h.id,'删除','danger'):
+  button('edit:'+h.id,'编辑')+'<details><summary>更多</summary><div>'+button('pause:'+h.id,h.breaks?.some(b=>b[1]>=today)?'恢复':'暂停')+button('archive:'+h.id,'归档')+button('remove:'+h.id,'删除','danger')+'</div></details>'
+ const misses=gaps(h).length
+ h=at(h,dayOf)
+ return '<article class="manage">'+button('info:'+h.id,'<i>'+h.icon+'</i><span><strong>'+safe(h.name)+'</strong><small>'+(h.stop?'已归档 · ':start>today?start+' 起 · ':paused(h,today)?'暂停中 · ':'')+(times(h,dayOf).length>1?label(h)+' · '+times(h,dayOf).length+' 次':times(h,dayOf)[0]+' · '+label(h))+'</small></span><span class="numbers">'+h.log.length+' 天 ›<small>'+(h.kind===4?'未达标 '+misses+' 期':'漏打 '+misses+' 天')+'</small></span>','detail')+'<div class="quick">'+actions+'</div></article>'
  }).join('')||'<section class="empty">从「＋ 添加」开始吧</section>')
 }
 function render(){
@@ -214,7 +221,7 @@ function preferences(){
  '<h2>数据与备份</h2><section>'+setting('export','导出全部数据','JSON')+setting('import','导入备份','选择文件')+recovery()+
  '</section><p>仅存本机。备份含习惯、打卡、花园、金币和设置。</p>'+
  '<h2>关于应用</h2><section>'+sw('auto','启动时自动检查更新')+
- setting('update','检查更新','v1.6.2')+setting('site','开源项目','GitHub')+'</section>'
+ setting('update','检查更新','v1.6.3')+setting('site','开源项目','GitHub')+'</section>'
 }
 function setting(a,t,v){return button(a,t+'<b>'+v+'</b>','setting')}
 function calendar(){
@@ -224,6 +231,14 @@ function calendar(){
  return button('day:'+s,i+'<div>'+(db.items.some(h=>paused(h,s)&&!h.removed)?'<span class="rest">●</span>':'')+(done?'<u>●</u>':'')+(part?'<b class="blue">●</b>':'')+(miss?'<del>●</del>':'')+'</div>',s===selected?'green':s===today?'today':'')
  }).join('')+'</div><small><u>●</u> 已完成　<b class="blue">●</b> 部分　<del>●</del> 有漏打　<span class="rest">● 暂停</span></small></section><h2>'+selected.slice(5).replace('-',' 月 ')+' 日</h2>'+ (list(selected).map(h=>row(h,selected)).join('')||'<p>这天没有安排</p>')+'<p>点击「未完成」可补打。累计目标按整周或整月计算，可打卡日不算漏打。</p>'
 }
+// A drag beginning inside the sheet should never discard a form.
+function outside(e){
+ const r=dlg.getBoundingClientRect()
+ return e.target===dlg&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)
+}
+let backdrop=false
+dlg.addEventListener('pointerdown',e=>{backdrop=outside(e)})
+dlg.addEventListener('click',e=>{if(backdrop&&outside(e))dlg.close();backdrop=false})
 function popup(html){dlg.innerHTML=html; if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 function confirmBox(title,msg,fn){popup('<h2>'+title+'</h2><p>'+msg+'</p><footer>'+button('close','取消')+button('yes','确认','green')+'</footer>');$('[data-a=yes]').onclick=()=>{dlg.close();fn()}}
 function gaps(h){return performanceOf(h).miss}
@@ -295,7 +310,7 @@ function editor(h,seed){
  (firstRecord?'<small>最早记录在 '+firstRecord+'，开始日期可选当天或更早。'+(h.kind===3?'原有间隔节奏保留。':'')+'</small>':'')
  if(h)a=at(h,'2099-12-31')
  let initial=preset?preset[2]:latest(a)
- popup('<header><h2>'+(h?'编辑习惯':'种下新习惯')+'</h2>'+button('close','✕')+'</header><form><input aria-label="习惯名称" name="title" maxlength="40" required placeholder="想坚持做什么？" value="'+safe(a.name)+'">'+(!h&&seed==null?'<details class="preset"><summary>从 9 个常用习惯中选择</summary>'+templates()+'</details>':'')+(preset?'<p class="preset-note">'+a.start+' 起 · '+label(a)+' · '+initial.join('、')+'</p>':'')+'<div class="icons">'+icons.map(t=>'<label class="chip"><input type="radio" name="icon" value="'+t+'" '+(a.icon===t?'checked':'')+'><span>'+t+'</span></label>').join('')+'</div>'+startField+'<b>提醒时刻</b><small>输入 0730 即 07:30，点 ＋ 添加下一次</small><div id="clocks">'+clockFields(initial)+'</div>'+(h&&h.water[today]!=null?'<small>今天已有打卡，修改后明天生效。</small>':'')+moreFields(a,lock)+'<fieldset><label>重复方式<select name="kind">'+opts(kinds,a.kind)+'</select></label><div id="weekly">'+multi('days',[...week])+'</div><div id="monthly"><select name="mode"><option value="abs">按日期（可多选）</option><option value="back">倒数第几天（可多选）</option><option value="rel">第几个星期几</option></select><div id="dates">'+multi('dates',range(31))+'<p>固定日期超出当月时取月末，倒数日期不存在时跳过。</p></div><div id="relative"><select name="nth">'+opts(['第一个','第二个','第三个','第四个','第五个','最后一个'],a.nth,1)+'</select><select name="dow">'+opts([...week].map(t=>'星期'+t),a.dow,1)+'</select></div></div><div id="interval">间隔天数<input name="gap" type="number" value="'+a.gap+'"><p>隔 1 天即每 2 天一次，最多隔 365 天。</p></div><div id="quota"><select name="unit"><option value="week">每周</option><option value="month">每月</option></select>目标次数<input name="goal" type="number" value="'+a.goal+'"><p>完成当天所有时段计 1 次，周一开始新一周。首期与短月请留足天数。</p></div></fieldset>'+(lock?'<p>生效日期前的记录保留。之后的预定计划将更新。</p>':'')+'<button class="green full">保存习惯</button></form>')
+ popup('<header><h2>'+(h?'编辑习惯':'种下新习惯')+'</h2>'+button('close','✕')+'</header><form><input aria-label="习惯名称" name="title" maxlength="40" required placeholder="想坚持做什么？" value="'+safe(a.name)+'">'+(!h&&seed==null?'<details class="preset"><summary>从 9 个常用习惯中选择</summary>'+templates()+'</details>':'')+(preset?'<p class="preset-note">'+a.start+' 起 · '+label(a)+' · '+initial.join('、')+'</p>':'')+'<div class="icons">'+icons.map(t=>'<label class="chip"><input type="radio" name="icon" value="'+t+'" '+(a.icon===t?'checked':'')+'><span>'+t+'</span></label>').join('')+'</div>'+startField +effectiveField(h)+'<b class="rowTitle">提醒时刻</b><small>输入 0730 即 07:30，点 ＋ 添加下一次</small><div id="clocks">'+clockFields(initial)+'</div>'+(h&&h.water[today]!=null?'<small>今天已有打卡，修改后明天生效。</small>':'')+moreFields(a)+'<fieldset><label>重复方式<select name="kind">'+opts(kinds,a.kind)+'</select></label><div id="weekly">'+multi('days',[...week])+'</div><div id="monthly"><select name="mode"><option value="abs">按日期（可多选）</option><option value="back">倒数第几天（可多选）</option><option value="rel">第几个星期几</option></select><div id="dates">'+multi('dates',range(31))+'<p>固定日期超出当月时取月末，倒数日期不存在时跳过。</p></div><div id="relative"><select name="nth">'+opts(['第一个','第二个','第三个','第四个','第五个','最后一个'],a.nth,1)+'</select><select name="dow">'+opts([...week].map(t=>'星期'+t),a.dow,1)+'</select></div></div><div id="interval"><label>间隔天数<input name="gap" type="number" value="'+a.gap+'"></label><p>隔 1 天即每 2 天一次，最多隔 365 天。</p></div><div id="quota"><select name="unit"><option value="week">每周</option><option value="month">每月</option></select><label>目标次数<input name="goal" type="number" value="'+a.goal+'"></label><p>完成当天所有时段计 1 次，周一开始新一周。首期与短月请留足天数。</p></div></fieldset>'+(lock?'<p>修改计划不会影响已有记录。</p>':'')+'<button class="green full">保存习惯</button></form>')
  let f=$('form'),e=f.elements
  e.title.addEventListener('input',()=>{let preset=f.querySelector('.preset');if(preset)preset.hidden=!!e.title.value})
  let clocks=$('#clocks')
@@ -310,10 +325,12 @@ function editor(h,seed){
   clocks.innerHTML=clockFields(values)
   fields()[Math.min(i+1,values.length-1)].focus()
  }
+ if(h)e.effective.oninput=()=>e.effective.dataset.edited='1'
  if(h)e.start.onchange=()=>{
   const min=[today,e.start.value,firstRecord&&firstRecord>=today?add(firstRecord,1):today].sort().pop()
   if(e.effective.value===e.effective.min||e.effective.value<min)e.effective.value=min
   e.effective.min=min
+  if(!e.effective.dataset.edited)e.effective.defaultValue=e.effective.value
  }
  clocks.addEventListener('focusin',ev=>{if(ev.target.matches('.typed'))ev.target.select()})
  clocks.addEventListener('input',ev=>{
@@ -356,17 +373,24 @@ function editor(h,seed){
  }else{
   if(!validDate(next.start)||firstRecord&&next.start>firstRecord)return toast('开始日期不能晚于第一笔记录')
   const base=changeStart(h,next.start,firstRecord),from=e.effective.value
+  const moved=from!==e.effective.defaultValue
   const changed=slots.join()!==initial.join()||JSON.stringify(rule({...a,measure:a.measure||'',target:a.target||1}))!==JSON.stringify(rule(next))
   const edited={...base,name:next.name,icon:next.icon,bind:next.bind}
-  if(changed){
+  if(changed||moved){
    if(!validDate(from)||from<base.start||from<today||Object.keys(h.water).some(d=>d>=from)||Object.keys(h.amounts||{}).some(d=>d.slice(0,10)>=from))return toast('请选择最后一次记录之后的日期')
-   const old=at(base,from)
-   edited.plans=(base.plans||[]).filter(p=>p.from<from).concat({from,times:slots,rule:rule(next),anchor:old.kind===next.kind&&old.gap===next.gap?old.anchor||base.start:from})
+   const earliest=e.effective.min,old=at(base,from)
+   const pending=base.plans?.find(p=>p.from>=earliest&&p.skipFrom)
+   const plan={from,times:slots,rule:rule(next),anchor:!moved&&old.kind===next.kind&&old.gap===next.gap?old.anchor||base.start:from}
+   // A postponed start suspends unrecorded days. Keep the elapsed portion when moving it again.
+   const keep=(base.plans||[]).filter(p=>p.from<(moved?earliest:from))
+   const skip=pending?.skipFrom||earliest
+   if((moved||pending)&&skip<from)plan.skipFrom=skip
+   edited.plans=keep.concat(plan)
   }
   next=edited
  }
  try{validate({...db,items:[next]})}catch{return toast('请检查日期、间隔或次数范围')}
- if(save({...db,items:h?db.items.map(i=>i===h?next:i):db.items.concat(next)})){if(host&&!db.notify&&db.items.length===1&&!h)confirmBox('要开启提醒吗？','习惯已保存。允许通知后，按设置的时刻提醒你打卡。',()=>{db.notify=true;if(save())host.request()});else toast(db.notify?'习惯已保存':'已保存，可在设置中开启提醒')}
+ if(save({...db,items:h?db.items.map(i=>i===h?next:i):db.items.concat(next)})){if(host&&!db.notify&&db.items.length===1&&!h)confirmBox('要开启提醒吗？','习惯已保存。允许通知后，按设置的时刻提醒你打卡。',()=>{db.notify=true;if(save())host.request()});else toast(h&&e.effective.value>today?'新计划于 '+e.effective.value+' 生效':db.notify?'习惯已保存':'已保存，可在设置中开启提醒')}
  }
 }
 function toggle(h,s,index){
@@ -409,7 +433,7 @@ document.addEventListener('click',ev=>{
  let a=ev.target.closest('[data-a]');if(!a)return
  let [cmd,id,s,index]=a.dataset.a.split(':'),h=get(id)
  switch(cmd){
- case 'shop':return storeView()
+ case 'shop':tab=4;render();$('#catalog').scrollIntoView({block:'start'});return
  case 'buy':return buy(+id)
  case 'before':return shiftDay(-1)
  case 'after':return shiftDay(1)

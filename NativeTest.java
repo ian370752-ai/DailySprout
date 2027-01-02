@@ -20,6 +20,10 @@ public class NativeTest {
   h.remove("plans");h.put("kind",4).put("unit","week").put("goal",1).getJSONArray("log").put("2024-03-06");
   assert !Reminder.due(h,LocalDate.parse("2024-03-10"));
   assert Reminder.due(h,LocalDate.parse("2024-03-11"));
+  h.put("kind",0).put("plans",new JSONArray("[{from:'2027-01-03',skipFrom:'2027-01-02',times:['08:00'],anchor:'2027-01-03',rule:{kind:0}}]"));
+  assert Reminder.due(h,LocalDate.parse("2027-01-01"));
+  assert !Reminder.due(h,LocalDate.parse("2027-01-02"));
+  assert Reminder.due(h,LocalDate.parse("2027-01-03"));
   System.out.println("Native schedule OK");
  }
 }

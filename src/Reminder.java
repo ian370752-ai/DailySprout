@@ -18,7 +18,7 @@ public class Reminder extends BroadcastReceiver {
   LocalDate start=LocalDate.parse(h.getString("start"));
   JSONArray log=h.getJSONArray("log");
   if(d.isBefore(start)||!h.isNull("stop")||has(log,d.toString()))return false;
-  if(paused(h,d.toString()))return false;
+  if(resumeDate(h,d)!=null)return false;
   JSONObject p=plan(h,d.toString());
   if(p!=null&&p.has("rule")){
    start=LocalDate.parse(p.getString("anchor"));
@@ -51,13 +51,21 @@ public class Reminder extends BroadcastReceiver {
     return count<h.getInt("goal");
   }
  }
- static boolean paused(JSONObject h,String d)throws JSONException{
+ static LocalDate resumeDate(JSONObject h,LocalDate day)throws JSONException{
+  String d=day.toString();
+  JSONArray plans=h.optJSONArray("plans");
+  for(int i=0;plans!=null&&i<plans.length();i++){
+   JSONObject p=plans.getJSONObject(i);
+   if(p.has("skipFrom")&&p.getString("skipFrom").compareTo(d)<=0&&p.getString("from").compareTo(d)>0)
+    return LocalDate.parse(p.getString("from"));
+  }
   JSONArray a=h.optJSONArray("breaks");
   for(int i=0;a!=null&&i<a.length();i++){
    JSONArray b=a.getJSONArray(i);
-   if(b.getString(0).compareTo(d)<=0&&b.getString(1).compareTo(d)>=0)return true;
+   if(b.getString(0).compareTo(d)<=0&&b.getString(1).compareTo(d)>=0)
+    return LocalDate.parse(b.getString(1)).plusDays(1);
   }
-  return false;
+  return null;
  }
  static JSONObject plan(JSONObject h,String d)throws JSONException{
   JSONArray a=h.optJSONArray("plans");
@@ -134,13 +142,9 @@ public class Reminder extends BroadcastReceiver {
     if(!h.isNull("stop"))continue;
     LocalDate start=LocalDate.parse(h.getString("start"));
     LocalDate d=start.isAfter(today)?start:today.minusDays(1);
-    JSONArray rests=h.optJSONArray("breaks");
     for(int n=0;n<740;n++,d=d.plusDays(1)){
-     for(int b=0;rests!=null&&b<rests.length();b++){
-      JSONArray pair=rests.getJSONArray(b);
-      if(pair.getString(0).compareTo(d.toString())<=0&&pair.getString(1).compareTo(d.toString())>=0)
-       d=LocalDate.parse(pair.getString(1)).plusDays(1);
-     }
+     LocalDate resume;
+     while((resume=resumeDate(h,d))!=null)d=resume;
      if(d.getYear()>2099)break;
      if(d.isAfter(today)&&d.atStartOfDay(zone).toInstant().toEpochMilli()>next)break;
      if(!due(h,d))continue;

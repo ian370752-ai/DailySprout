@@ -29,7 +29,7 @@ function checkGarden(x){
 }
 function missed(h,s){
  h=at(h,s)
- if(paused(h,s)||s<h.start||h.stop&&s>=h.stop)return false
+ if(deferred(h,s)||paused(h,s)||s<h.start||h.stop&&s>=h.stop)return false
  if(h.kind!==4)return due(h,s)&&!h.log.includes(s)
  return period(h,s)!==period(h,add(s,1))&&count(h,s)<h.goal
 }
@@ -49,26 +49,36 @@ const decor=['自然草地','木栅栏','风车','星光灯串']
 function garden(full=false){
  const n=plantCount(db.plant),v=cycle(n),weak=thirsty(),next=life.find(([a])=>a>v)
  const progress=weak?'等你浇水':n&&!v?'已收获，新种子已种下':'再浇 '+(next[0]-v)+' 次'+next[1]
- const title=full?'<h1>我的花园</h1>':'<h1>今天也浇水了</h1>'+button('fold',db.fold?'展开':'收起')
- return '<header class="brand">'+title+button('shop','<span>'+wallet(db)+'</span> 商店 ›')+'</header>'+
+ const coin=button('shop','<span>'+wallet(db)+'</span> 金币','coins')
+ const fold=full?'':button('fold',(db.fold?'展开':'收起')+'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="'+(db.fold?'M3 6l5 5 5-5':'M3 10l5-5 5 5')+'"/></svg>','fold')
+ return '<header class="brand"><h1>'+(full?'我的花园':'今天也浇水了')+'</h1>'+coin+fold+'</header>'+
  (db.fold&&!full?button('park','🌻 我的花园 · '+progress+' ›','setting'):'<section class="plot">'+meadow(db.pet,db.plant,v,weak)+'<header>'+(full?'<b>'+shop[db.plant]+' · '+v+'/45</b>':button('park','我的花园 · '+shop[db.plant]+' ›'))+'<small>'+progress+'</small></header></section>')
+}
+function catalogCard(i){
+ const plant=i<3,owned=db.owned.includes(i),selected=i===db.pet||i===db.plant
+ const n=plant?plantCount(i):0,v=cycle(n)
+ const art=plant?meadow(db.pet,i,21,false,true):'<img alt="" src="pet'+i+'.png">'
+ const caption=plant&&owned?life.filter(([a])=>v>=a).pop()[1]+' · '+v+'/45 · 收藏 '+Math.floor(n/45)+' 盆':
+  ['奶白花瓣，金色花心','迎着阳光开花','结出红草莓','轻轻抖耳朵','懒洋洋地甩尾','一起照顾花园','蓬松的大尾巴'][i]
+ const title=owned?(selected?'✓ 使用中':plant?'种植':'陪伴我'):'解锁 · '+prices[i]+' 金币'
+ return '<div class="specimen">'+art+'<strong>'+shop[i]+'</strong><small>'+caption+'</small>'+
+ (selected?'<span>'+title+'</span>':button('buy:'+i,title,owned?'green':'unlock'))+'</div>'
 }
 function postcard(i){return '<span class="postcard" style="background-position:'+i%3*50+'% '+(i>=3?100:0)+'%"></span>'}
 function park(){
  const dates=[...new Set(db.items.flatMap(h=>h.log))].sort(),d=dates.length
  const badges=[['第一滴水',totalTicks(db)>0],['七日相伴',d>=7],['第一朵花',[0,1,2].some(i=>plantCount(i)>=21)],['狐狸来信',db.owned.includes(6)],['百日花园',d>=100],['欢迎回来',dates.some((s,i)=>i&&add(dates[i-1],1)<s)]]
+ const goal=[3,7,30].find(n=>n>d)
  return garden(true)+setting('pet',shop[db.pet]+' · 亲密度 '+d,'摸摸它 ♡')+
- '<h2>植物图鉴</h2>'+shop.slice(0,3).map((name,i)=>{
-  const n=plantCount(i),v=cycle(n)
-  return setting('buy:'+i,name+' · 收藏 '+Math.floor(n/45)+' 盆',db.owned.includes(i)?life.filter(([a])=>a<=v).pop()[1]+' '+v+'/45':prices[i]+' 金币')
- }).join('')+'<p>每浇水 45 次自动收获一盆，重新播种。漏打只会暂时低头。</p><h2>花园装饰</h2><div class="choices">'+decor.map((t,i)=>button('decor:'+i,t+(i>unlocks()?' · '+[0,3,7,30][i]+' 天':(db.decor||0)===i?' ✓':''))).join('')+'</div><h2>成长纪念册</h2><div class="album">'+badges.map(([name,ok],i)=>button('memory:'+i,postcard(i)+(ok?'✦ ':'🔒 ')+name,ok?'unlocked':'locked')).join('')+'</div>'
-}
-function storeView(){
- popup('<header><h2>花园商店</h2>'+button('close','完成')+'</header><b>🪙 '+wallet(db)+' 金币</b><p>每次打卡 +5 金币，每满 5 次再奖 10 金币。漏打后暂时低头，打卡恢复。切换植物后，下一次打卡浇给新植物。每盆单独成长。撤销打卡会扣回奖励，余额可暂时为负。</p>'+shop.map((name,i)=>(i===0?'<h2>种子</h2>':i===3?'<h2>伙伴</h2>':'')+setting('buy:'+i,(i>=3?'<span class="portrait"><img alt="" src="pet'+i+'.png">'+name+'</span>':['🌼','🌻','🍓'][i]+' '+name),db.plant===i||db.pet===i?'已选':db.owned.includes(i)?'切换':prices[i]+' 金币')).join(''))
+ '<details class="bondInfo"><summary>'+(goal?'再坚持 '+(goal-d)+' 天，解锁'+decor[unlocks()+1]:'装饰已全部解锁')+' · 亲密度说明</summary><p>所有伙伴共享亲密度。当天完成任意一个习惯的全部时段，加 1 点。同一天完成多个习惯也只加 1 点，无需连续。补打与撤销按实际完成日期重算。</p><p>3 点解锁木栅栏，7 点解锁风车和爱心互动，30 点解锁星光灯串。亲密度不会消耗金币。</p></details>'+
+ '<div id="catalog"><header><h2>花园商店</h2><b>'+wallet(db)+' 金币</b></header><p>打卡一次得 5 金币，每满 5 次再得 10 金币。解锁后可随时免费切换。撤销会扣回奖励，余额可能暂时为负。</p>'+
+ '<h3>植物图鉴</h3><div class="plants">'+[0,1,2].map(catalogCard).join('')+'</div><p>每盆独立成长，浇水 45 次自动收获再播种。已绑定植物的习惯仍浇给原来的植物。</p>'+
+ '<h3>伙伴图鉴</h3><div class="pets">'+[3,4,5,6].map(catalogCard).join('')+'</div></div><h2>花园装饰</h2><div class="choices">'+decor.map((t,i)=>button('decor:'+i,t+(i>unlocks()?' · '+[0,3,7,30][i]+' 天':(db.decor||0)===i?' ✓':''))).join('')+'</div><h2>成长纪念册</h2><div class="album">'+badges.map(([name,ok],i)=>button('memory:'+i,postcard(i)+(ok?'✦ ':'🔒 ')+name,ok?'unlocked':'locked')).join('')+'</div>'
 }
 function buy(i){
- let unlock=!db.owned.includes(i)
+ if(!Number.isInteger(i)||!shop[i])return
+ const unlock=!db.owned.includes(i)
  if(unlock&&wallet(db)<prices[i])return toast('还差 '+(prices[i]-wallet(db))+' 金币')
- function use(){if(unlock)db.owned.push(i);db[i<3?'plant':'pet']=i;if(save())toast('已选择'+shop[i])}
- if(unlock)confirmBox('解锁'+shop[i]+'？','将花费 '+prices[i]+' 金币。',use);else use()
+ function use(){if(unlock)db.owned.push(i);db[i<3?'plant':'pet']=i;if(save()){window.scrollTo(0,0);toast((unlock?'已解锁并使用':'已选择')+shop[i])}}
+ if(unlock)confirmBox('解锁'+shop[i]+'？','将花费 '+prices[i]+' 金币，解锁后立即使用。',use);else use()
 }
